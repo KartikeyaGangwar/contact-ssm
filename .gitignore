@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# Environments
+.env
+.venv
+env/
+venv/
+
+# PyTorch
+*.pt
+*.pth
+
+# LaTeX auxiliary files
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.toc
+paper/*.synctex.gz
+
+# Datasets (large files, auto-downloadable via data/download_benchmarks.py)
+# data/datasets/*.csv
+
+# System
+.DS_Store
+Thumbs.db
