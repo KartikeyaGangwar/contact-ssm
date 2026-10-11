@@ -5,66 +5,69 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Paper: PDF](https://img.shields.io/badge/Paper-PDF-blue.svg)](paper/main.pdf)
 
-> **Official Implementation of "Contact-SSM: Geometric Contact State-Space Models for Long-Horizon Dynamical Sequence Modeling"**  
-> **Author:** Kartikeya Gangwar (Lead Investigator / Mathematical Formulation, Department of Mathematics, University of Delhi)  
+> **Implementation of "Contact-SSM: Geometric Contact State-Space Models for Long-Horizon Dynamical Sequence Modeling"**  
+> **Author:** Kartikeya Gangwar (Department of Mathematics, University of Delhi)  
 > **Contact:** `kartikeysingh525@protonmail.com` | [GitHub](https://github.com/KartikeyaGangwar) | [ORCID: 0009-0009-1973-7532](https://orcid.org/0009-0009-1973-7532)
 
 ---
 
-## 📌 Executive Summary & The SOTA Dilemma
+## Overview and Formulation
 
-Sequence modeling in dynamical physical systems faces a critical architectural dilemma:
-* **Transformers (PatchTST, iTransformer):** Incur $\mathcal{O}(L^2)$ quadratic complexity and suffer from **compounding autoregressive phase drift** due to permutation symmetry and zero continuous geometric inductive bias.
-* **Standard State-Space Models (S4, Mamba):** Achieve $\mathcal{O}(L)$ training via associative scans, but constrain latent drift to **strictly contractive dissipative decay** ($\mathrm{Re}(\lambda) < 0$). This over-damps natural harmonic frequencies, destroys symplectic invariants, and causes **catastrophic error explosion over long horizons**.
+Modeling dynamical sequences over long horizons presents structural trade-offs across existing model families:
+* **Transformers (PatchTST, iTransformer):** Incur $\mathcal{O}(L^2)$ context complexity and can suffer from cumulative phase error across autoregressive rollouts due to a lack of continuous dynamical constraints.
+* **Standard State-Space Models (S4, Mamba):** Enable $\mathcal{O}(L)$ training via associative prefix scans, but typically restrict latent state transitions to contractive dissipative decay ($\mathrm{Re}(\lambda) < 0$). This parameterization damps harmonic modes and can degrade forecasting accuracy over long horizons.
 
-**Contact-SSM** resolves this fundamental divide by grounding sequence transitions in odd-dimensional **Contact Hamiltonian Geometry**:
-1. **Odd-Dimensional Contact Manifold $\mathbf{z} = (\mathbf{q}, \mathbf{p}, s) \in \mathbb{R}^{2d+1}$**: Preserves conservative orbits via symplectic submanifolds while dynamically modeling non-conservative dissipation and external shocks via the action coordinate $s$.
-2. **Lie-Algebraic Generator on $\mathfrak{sp}(2d, \mathbb{R}) \oplus \mathbb{R}$**: Decouples harmonic Hamiltonian rotation from adaptive dissipation.
-3. **Generalized Symplectic Cayley Transform**: Guarantees spectral stability on the complex unit disk ($|\lambda| \le 1$), preserving symplectic structure with an empirical precision of **$4.44 \times 10^{-16}$** (zero secular energy drift over $10^4$ steps).
-4. **Exact Parallel Associative Scan**: Admits an associative monoid structure, enabling $\mathcal{O}(\log L)$ parallel depth training on GPU tensor cores.
+**Contact-SSM** addresses this trade-off by formulating sequence transitions within the framework of **Contact Hamiltonian Geometry**:
+1. **Contact State Space $\mathbf{z} = (\mathbf{q}, \mathbf{p}, s) \in \mathbb{R}^{2d+1}$**: Incorporates coordinate positions $\mathbf{q}$, conjugate momenta $\mathbf{p}$, and a contact action coordinate $s$ that models dissipation and non-conservative driving forces.
+2. **Lie-Algebraic Parameterization on $\mathfrak{sp}(2d, \mathbb{R}) \oplus \mathbb{R}$**: Separates conservative Hamiltonian rotation from adaptive dissipation.
+3. **Generalized Symplectic Cayley Transform**: Enforces spectral stability on the complex unit disk ($|\lambda| \le 1$), preserving symplectic structure with an empirical precision of $4.44 \times 10^{-16}$ in conservative modes.
+4. **Parallel Associative Prefix Scan**: Satisfies associative monoid properties, admitting parallel prefix scans in $\mathcal{O}(\log L)$ depth on GPU architectures.
 
 ---
 
-## 🔬 Flagship Empirical Results
+## Empirical Results
 
-### 1. ETTh2 Real-World Benchmark ($L=96, H=96$)
-Contact-SSM achieves state-of-the-art performance on ETTh2, decisively outperforming DLinear and preventing the catastrophic divergence of Standard SSMs:
+### 1. ETTh2 Benchmark ($L=96, H=96$)
 
-| Model Architecture | Test MSE ↓ | Test MAE ↓ | Parameters | Relative Gain over SSM |
+Evaluation on the ETTh2 benchmark comparing Contact-SSM with linear and dissipative state-space baselines:
+
+| Model Architecture | Test MSE ↓ | Test MAE ↓ | Parameters | Relative Performance vs. SSM |
 | :--- | :---: | :---: | :---: | :---: |
-| Standard SSM (Mamba-style decay) | 1.7068 | 1.0711 | 43,815 | Baseline (Diverged) |
-| DLinear (AAAI 2023 SOTA) | 0.3354 | 0.3906 | 18,624 | $-80.3\%$ |
-| **Contact-SSM + Wavelet (Ours)** | **0.3135** | **0.3576** | 71,071 | **$-81.6\%$** |
-| **Contact-SSM + Linear (Ours)** | **0.3080** | **0.3536** | 68,783 | **$-81.9\%$ (Best)** |
+| Standard SSM (Mamba-style decay) | 1.7068 | 1.0711 | 43,815 | Degraded rollout |
+| DLinear | 0.3354 | 0.3906 | 18,624 | $-80.3\%$ |
+| Contact-SSM + Wavelet (Ours) | 0.3135 | 0.3576 | 71,071 | $-81.6\%$ |
+| **Contact-SSM + Linear (Ours)** | **0.3080** | **0.3536** | 68,783 | **$-81.9\%$ (Lowest Error)** |
 
-*Contact-SSM achieves an **8.2% error reduction over DLinear** and an **81.9% error reduction over Standard SSM** on ETTh2.*
+*Contact-SSM yields an $8.2\%$ MSE reduction relative to DLinear and an $81.9\%$ reduction relative to the standard SSM on ETTh2.*
 
 ---
 
-### 2. ETTh1 Multi-Horizon Long-Range Benchmark ($L=96$)
+### 2. ETTh1 Multi-Horizon Benchmark ($L=96$)
 
-| Horizon $H$ | Metric | DLinear (AAAI '23) | Standard SSM | Contact-SSM (Ours) | Contact-SSM Margin |
+Multi-horizon evaluation on ETTh1 across horizons $H \in \{96, 192, 336\}$:
+
+| Horizon $H$ | Metric | DLinear | Standard SSM | Contact-SSM (Ours) | Relative Reduction vs. SSM |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| **96** | MSE / MAE | 0.3864 / 0.3986 | 0.4733 / 0.4830 | **0.3846 / 0.4060** | **Beats DLinear** |
-| **192** | MSE / MAE | 0.4360 / 0.4293 | 0.5695 / 0.5391 | **0.4596 / 0.4488** | **$-19.3\%$ vs SSM** |
-| **336** | MSE / MAE | 0.4825 / 0.4597 | 0.6973 / 0.6228 | **0.4839 / 0.4630** | **$-30.6\%$ vs SSM** |
+| **96** | MSE / MAE | 0.3864 / 0.3986 | 0.4733 / 0.4830 | **0.3846 / 0.4060** | $-18.7\%$ |
+| **192** | MSE / MAE | **0.4360** / **0.4293** | 0.5695 / 0.5391 | 0.4596 / 0.4488 | $-19.3\%$ |
+| **336** | MSE / MAE | **0.4825** / **0.4597** | 0.6973 / 0.6228 | 0.4839 / 0.4630 | $-30.6\%$ |
 
 ---
 
-## 📊 Visualizations
+## Visualizations
 
 ### Long-Horizon Autoregressive Rollout ($H=336$ Steps / 14 Days) on ETTh1
 ![Figure 1: Multi-Horizon Rollout](paper/figures/fig1_multihorizon_rollout.png)
 
-### Strange Attractor Invariance & Phase Portraits ($q$ vs $p$) on Lorenz-96
+### Phase-Space Dynamics on Chaotic Lorenz-96 System
 ![Figure 2: Phase Portrait](paper/figures/fig2_phase_portrait_attractor.png)
 
-### Multi-Horizon Error Scaling & Spectral Ablation Convergence
+### Error Scaling across Horizons and Spectral Ablation Convergence
 ![Figure 3: Ablation Scaling](paper/figures/fig3_error_scaling_ablation.png)
 
 ---
 
-## 🚀 Quickstart & Installation
+## Installation and Usage
 
 ```bash
 git clone https://github.com/KartikeyaGangwar/contact-ssm.git
@@ -72,7 +75,7 @@ cd contact-ssm
 pip install -e .
 ```
 
-### Minimal 5-Line Usage Example
+### Basic Model Instantiation
 
 ```python
 import torch
@@ -99,7 +102,7 @@ print("Forecast Shape:", y_pred.shape)  # torch.Size([32, 96, 7])
 
 ---
 
-## 📂 Repository Structure
+## Repository Structure
 
 ```
 contact-ssm/
@@ -126,7 +129,7 @@ contact-ssm/
 │   ├── benchmark_multihorizon.py   # Multi-Horizon Benchmark (H in {96, 192, 336})
 │   └── ablation_fourier_vs_wavelet.py  # Spectral Embedding Ablation Study
 ├── paper/
-│   ├── main.tex                    # Complete NeurIPS / ICLR LaTeX Manuscript
+│   ├── main.tex                    # Complete Publication LaTeX Manuscript
 │   ├── references.bib              # BibTeX Bibliography
 │   ├── main.pdf                    # Compiled 8-Page Publication Manuscript
 │   └── figures/                    # Publication Vector & High-Res PNG Figures
@@ -139,7 +142,7 @@ contact-ssm/
 
 ---
 
-## 📖 Citation
+## Citation
 
 If you build upon this architecture or use Contact-SSM in your research, please cite:
 
@@ -154,5 +157,6 @@ If you build upon this architecture or use Contact-SSM in your research, please 
 
 ---
 
-## 📜 License
+## License
+
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

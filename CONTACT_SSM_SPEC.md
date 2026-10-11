@@ -6,19 +6,19 @@
 
 ---
 
-## 1. Executive Summary & The SOTA Crisis
+## 1. Overview and Problem Formulation
 
-Modern time series forecasting is currently stuck between three flawed paradigms:
+Long-horizon sequence modeling in dynamical systems presents distinct architectural trade-offs across existing paradigms:
 
 1. **Transformers (PatchTST, iTransformer):**
-   * *The Problem:* Token-based self-attention is permutation-agnostic and relies on soft statistical correlations. In long autoregressive rollouts, it accumulates **rapid compounding phase drift** and energy blowup/decay because it has zero concept of a dynamical phase space or continuous state evolution.
+   * *Characteristics:* Self-attention scales quadratically $\mathcal{O}(L^2)$ and is permutation-symmetric. In multi-step autoregressive rollouts, errors accumulate over extended horizons without continuous dynamical invariants.
 2. **Standard State-Space Models (S4, Mamba):**
-   * *The Problem:* Mamba's continuous recurrence $\dot{h}(t) = \mathbf{A}h(t) + \mathbf{B}x(t)$ restricts $\mathbf{A}$ to negative real diagonal matrices (decaying HiPPO). This is **purely contractive/dissipative**. It cannot preserve conservative Hamiltonian orbits, periodic limit cycles, or symplectic structures. It either flattens oscillatory dynamics or explodes if eigenvalues cross the imaginary axis.
+   * *Characteristics:* Standard recurrence formulations $\dot{h}(t) = \mathbf{A}h(t) + \mathbf{B}x(t)$ constrain $\mathbf{A}$ to negative real diagonal matrices (decaying HiPPO) to ensure stability. This induces an inherently contractive/dissipative flow that suppresses harmonic oscillatory modes over long horizons.
 3. **Neural ODEs & Hamiltonian Neural Networks (HNNs):**
-   * *The Problem:* HNNs preserve symplectic forms, but standard numerical integrators (RK4, Dormand-Prince) require sequential steps. Training on sequence length $L$ requires $\mathcal{O}(L \times \text{NFE})$ sequential operations, rendering them computationally unusable for long-context deep learning.
+   * *Characteristics:* While symplectic integrators preserve geometric structures, standard numerical integration relies on sequential time stepping ($\mathcal{O}(L)$ sequential operations with high number of function evaluations), limiting training throughput on long sequences.
 
-### The Contact-SSM Paradigm Shift
-**Contact-SSM** unifies **Contact Geometry** (the natural mathematical framework for non-conservative, dissipative, and driven dynamical systems) with **Parallel Associative Prefix Scans** ($\mathcal{O}(L)$ training complexity on GPUs).
+### The Contact-SSM Formulation
+**Contact-SSM** formulates continuous sequence transitions on **Contact Hamiltonian Manifolds** while preserving compatibility with **Parallel Associative Prefix Scans** ($\mathcal{O}(L)$ work complexity, $\mathcal{O}(\log L)$ parallel depth on GPUs).
 
 ```
    ┌────────────────────────────────────────────────────────┐
@@ -148,9 +148,9 @@ $$\gamma_t = \gamma_{\max} \cdot \sigma\left( \mathbf{W}_{\gamma} \mathbf{x}_t \
 $$\mathbf{K}_t = \text{diag}\left( \exp(\mathbf{W}_K \mathbf{x}_t) \right)$$
 $$\mathbf{M}_t = \text{diag}\left( \exp(\mathbf{W}_M \mathbf{x}_t) \right)$$
 
-### What this unlocks physically:
-* **Periodic / Harmonic Dynamics:** The network dynamically drives $\gamma_t \to 0$, converting into an undamped Hamiltonian oscillator that retains phase and frequency indefinitely without signal decay.
-* **Transient / Shock Events:** When a shock occurs (e.g., sudden regime shift or turbulence burst), the network dials up $\gamma_t > 0$ to absorb the shock via contact dissipation.
+### Physical Interpretation:
+* **Periodic / Harmonic Dynamics:** The network dynamically drives $\gamma_t \to 0$, realizing an undamped Hamiltonian system that retains phase and frequency without artificial dissipation.
+* **Transient / Shock Events:** When non-stationary shocks occur, the network modulates $\gamma_t > 0$ to account for dissipation and damping.
 
 ---
 
@@ -158,7 +158,7 @@ $$\mathbf{M}_t = \text{diag}\left( \exp(\mathbf{W}_M \mathbf{x}_t) \right)$$
 
 ```
 time series forecasting/
-├── CONTACT_SSM_SPEC.md                 # This foundational architectural specification
+├── CONTACT_SSM_SPEC.md                 # Foundational architectural specification
 ├── requirements.txt                    # Minimal dependencies (PyTorch >= 2.4, etc.)
 ├── contact_ssm/
 │   ├── __init__.py
@@ -183,7 +183,7 @@ time series forecasting/
 
 ---
 
-## 8. Immediate Execution Plan
+## 8. Execution Plan
 
 1. **Phase 1: Mathematical Verification Script** (`experiments/verify_symplectic_invariance.py`)
    * Verify that for $\gamma = 0$, $\mathbf{\Phi}^T \mathbf{J} \mathbf{\Phi} = \mathbf{J}$ to float32/float64 precision.
@@ -193,5 +193,5 @@ time series forecasting/
    * Implement parallel prefix scan via PyTorch.
 3. **Phase 3: Deep Contact-SSM Model** (`contact_ssm/layers/contact_cell.py`)
    * Implement selective parameters $(\Delta t_t, \gamma_t, \mathbf{K}_t, \mathbf{M}_t)$.
-4. **Phase 4: SOTA Benchmarking**
+4. **Phase 4: Empirical Benchmarking**
    * Train on Lorenz-96 (chaotic rollout) and ETT datasets.

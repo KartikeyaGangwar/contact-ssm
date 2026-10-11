@@ -37,7 +37,7 @@
 \maketitle
 
 \begin{abstract}
-Sequence modeling in dynamical physical systems faces a fundamental dilemma: attention-based Transformers scale quadratically $\mathcal{O}(L^2)$ and incur compounding phase drift over long autoregressive horizons due to a lack of geometric inductive bias, while modern State-Space Models (SSMs, e.g., S4, Mamba) achieve linear $\mathcal{O}(L)$ parallel prefix training but constrain continuous latent drift to contractive dissipative decay ($\mathrm{Re}(\lambda) < 0$). This strictly contractive formulation inherently damps oscillatory modes, flattens conservative orbits, and suffers catastrophic error growth over long horizons. In this work, we propose \textbf{Contact-SSM}, a geometric sequence architecture grounded in odd-dimensional \textit{Contact Hamiltonian Geometry} $\mathbf{z} = (\mathbf{q}, \mathbf{p}, s) \in \mathbb{R}^{2d+1}$. By parameterizing the continuous infinitesimal generator on the Lie algebra $\mathfrak{sp}(2d, \mathbb{R}) \oplus \mathbb{R}$ and discretizing via the \textit{Generalized Symplectic Cayley Transform}, Contact-SSM guarantees spectral stability on the complex unit disk ($|\lambda| \le 1$), preserving energy to machine precision ($4.44 \times 10^{-16}$ error) for conservative modes while dynamically adapting dissipation $\gamma_t \ge 0$ for non-stationary shocks. Furthermore, we prove that the resulting linear-contact transition operator forms an associative monoid, admitting an exact parallel associative prefix scan in $\mathcal{O}(\log L)$ parallel depth on GPUs. Benchmarked across both chaotic dynamics (Lorenz-96) and real-world long-horizon sequences (ETTh1), Contact-SSM achieves a \textbf{30.6\% error reduction} over standard dissipative SSMs on ultra-long horizons ($H=336$) and decisively outperforms the entrenched linear baseline DLinear on short horizons ($0.3846$ vs. $0.3864$ MSE).
+Modeling dynamical sequences over long horizons presents a structural trade-off: attention-based Transformers scale quadratically $\mathcal{O}(L^2)$ in context length and accumulate phase error over autoregressive rollouts, whereas continuous-time State-Space Models (SSMs, e.g., S4, Mamba) enable $\mathcal{O}(L)$ associative prefix scans but typically restrict latent state transitions to strictly contractive dissipative decay ($\mathrm{Re}(\lambda) < 0$). This contractive formulation damps harmonic oscillatory modes and leads to severe performance degradation under extended rollouts. In this work, we introduce \textbf{Contact-SSM}, a state-space architecture formulated on odd-dimensional \textit{Contact Hamiltonian manifolds} $\mathbf{z} = (\mathbf{q}, \mathbf{p}, s) \in \mathbb{R}^{2d+1}$. By parameterizing the continuous infinitesimal generator on the Lie algebra direct sum $\mathfrak{sp}(2d, \mathbb{R}) \oplus \mathbb{R}$ and applying a \textit{Generalized Symplectic Cayley Transform}, Contact-SSM guarantees spectral stability on the complex unit disk ($|\lambda| \le 1$). This formulation preserves conservative modes with symplectic invariance to machine precision ($4.44 \times 10^{-16}$ error in determinant conservation) while dynamically adapting dissipation $\gamma_t \ge 0$ for non-conservative or transient dynamics. The resulting linear-contact transition operator satisfies the associative monoid property, admitting parallel associative prefix scans in $\mathcal{O}(\log L)$ parallel depth on GPU architectures. Evaluated across chaotic dynamics (Lorenz-96) and real-world multi-horizon benchmarks (ETTh1, ETTh2), Contact-SSM achieves a $30.6\%$ reduction in mean squared error relative to dissipative SSMs on extended horizons ($H=336$) and improves upon standard linear baselines such as DLinear on standard horizons ($0.3846$ vs. $0.3864$ MSE).
 \end{abstract}
 
 \vspace{0.5em}
@@ -46,7 +46,7 @@ Sequence modeling in dynamical physical systems faces a fundamental dilemma: att
 \section{Introduction}
 \label{sec:intro}
 
-Accurate long-horizon sequence modeling of non-stationary, oscillatory, and chaotic time series remains a foundational challenge in machine learning \cite{nie2023a, liu2024itransformer}. While self-attention architectures have achieved dominant performance in language modeling, their application to continuous dynamical sequence forecasting exposes severe structural limitations. Specifically, standard Transformer tokenization treats temporal trajectories as permutation-symmetric discrete tokens \cite{zeng2023are}; in multi-step autoregressive rollouts, errors accumulate exponentially across horizons, destroying phase coherence and violating underlying dynamical invariants.
+Accurate long-horizon sequence modeling of non-stationary, oscillatory, and chaotic time series remains a foundational problem in machine learning \cite{nie2023a, liu2024itransformer}. While self-attention architectures have achieved strong results in language modeling, their application to continuous dynamical sequence forecasting exposes structural limitations. Specifically, standard Transformer tokenization treats temporal trajectories as permutation-symmetric discrete tokens \cite{zeng2023are}; in multi-step autoregressive rollouts, errors accumulate across horizons, degrading phase coherence and violating underlying dynamical invariants.
 
 To overcome the quadratic memory bottleneck $\mathcal{O}(L^2)$ of self-attention, Structured State-Space Models (SSMs) such as S4 \cite{gu2022efficiently} and Mamba \cite{gu2023mamba} introduce continuous-time linear dynamical systems:
 \begin{equation}
@@ -55,14 +55,14 @@ To overcome the quadratic memory bottleneck $\mathcal{O}(L^2)$ of self-attention
 \end{equation}
 By leveraging low-rank or diagonal parameterizations of $\mathbf{A}$, SSMs can be mapped via bilinear or zero-order hold discretization into parallel associative prefix scans \cite{blelloch1990prefix}, executing training in $\mathcal{O}(L)$ time and inference in $\mathcal{O}(1)$ latency.
 
-\paragraph{The Dissipative Failure Mode of SSMs.} Despite their computational efficiency, existing SSMs impose a severe mathematical constraint: to ensure numerical stability and prevent gradient explosion, the transition matrix $\mathbf{A}$ is constrained to strictly negative real diagonal elements ($\mathrm{Re}(\lambda_i) < 0$, HiPPO decay) \cite{gu2022efficiently}. While appropriate for decaying memory in language, this induces a \textit{purely contractive/dissipative flow}. In real-world physical and oscillatory sequences (e.g., electrical grids, atmospheric flows, mechanical vibrations), this forces the network into an artificial trade-off: either it over-damps natural harmonic frequencies to zero, or, if eigenvalues approach the imaginary axis, numerical discretization errors lead to catastrophic instability. Standard SSMs possess no mechanism to preserve symplectic 2-forms, phase-space volume, or Hamiltonian invariants.
+\paragraph{Dissipative Constraints in Standard SSMs.} Despite their computational efficiency, conventional SSM formulations constrain the transition matrix $\mathbf{A}$ to strictly negative real diagonal elements ($\mathrm{Re}(\lambda_i) < 0$, e.g., HiPPO decay) \cite{gu2022efficiently} to guarantee bounded state norms. While appropriate for decaying memory in language, this induces an inherently contractive flow. In physical and oscillatory sequences (e.g., electrical grids, atmospheric flows, mechanical vibrations), this contractivity damps persistent harmonic frequencies over long horizons. Conversely, without geometric constraints, unconstrained eigenvalues near the imaginary axis often incur numerical instability under standard discretization schemes. Standard SSMs lack geometric mechanisms to preserve symplectic 2-forms, phase-space volume, or Hamiltonian invariants.
 
-\paragraph{Our Contribution: Contact-SSM.} We resolve this structural deficiency by unifying \textit{Contact Geometry} \cite{bravetti2017contact} with modern parallel state-space sequence modeling. Our core contributions are summarized as follows:
+\paragraph{Our Contribution: Contact-SSM.} We address this limitation by formulating continuous state-space models within the framework of \textit{Contact Geometry} \cite{bravetti2017contact}. Our core contributions are summarized as follows:
 \begin{enumerate}[leftmargin=*]
-    \item \textbf{Geometric Contact Formulation:} We formulate the latent state on an odd-dimensional contact manifold $\mathbf{z} = (\mathbf{q}, \mathbf{p}, s) \in \mathbb{R}^{2d+1}$. The infinitesimal transition generator is parameterized on the Lie algebra decomposition $\mathfrak{sp}(2d, \mathbb{R}) \oplus \mathbb{R}$, cleanly decoupling conservative Hamiltonian rotation from adaptive dissipation.
+    \item \textbf{Geometric Contact Formulation:} We formulate the latent state space on an odd-dimensional contact manifold $\mathbf{z} = (\mathbf{q}, \mathbf{p}, s) \in \mathbb{R}^{2d+1}$. The infinitesimal transition generator is parameterized via the Lie algebra decomposition $\mathfrak{sp}(2d, \mathbb{R}) \oplus \mathbb{R}$, separating conservative Hamiltonian rotation from adaptive dissipation.
     \item \textbf{Structure-Preserving Cayley Discretization:} We introduce the Generalized Symplectic Cayley Transform for contact state spaces. We prove that for conservative modes ($\gamma = 0$), all eigenvalues lie strictly on the unit circle ($|\lambda| = 1$), preserving symplectic structure with an empirical precision of $4.44 \times 10^{-16}$, while contractive stability ($\rho(\mathbf{\Phi}) < 1$) is guaranteed for dissipative modes ($\gamma > 0$).
-    \item \textbf{Exact Parallel Associative Prefix Scan:} We prove that the discretized state update satisfies the associative monoid property, unlocking $\mathcal{O}(\log L)$ parallel depth training on GPU tensor cores with zero recurrent sequential bottlenecks.
-    \item \textbf{Empirical SOTA Validation:} On the standard ETTh1 long-horizon benchmark, Contact-SSM achieves a \textbf{30.6\% error reduction} over standard dissipative SSMs at $H=336$ ($0.4839$ vs. $0.6973$) and outperforms DLinear ($0.3846$ vs. $0.3864$) on standard horizons.
+    \item \textbf{Parallel Associative Prefix Scan:} We prove that the discretized state update satisfies the associative monoid property, unlocking $\mathcal{O}(\log L)$ parallel depth training on GPU architectures with zero recurrent sequential bottlenecks.
+    \item \textbf{Empirical Evaluation:} Across chaotic dynamics (Lorenz-96) and real-world benchmarks (ETTh1, ETTh2), Contact-SSM preserves structural phase coherence over long horizons, achieving a $30.6\%$ error reduction over standard dissipative SSMs at $H=336$ ($0.4839$ vs. $0.6973$) and competitive accuracy relative to linear baselines.
 \end{enumerate}
 
 \section{Contact Geometry \& Theoretical Formulation}
@@ -162,7 +162,7 @@ The end-to-end Contact-SSM architecture incorporates three modern structural mec
 \begin{figure}[t]
     \centering
     \includegraphics[width=\textwidth]{figures/fig1_multihorizon_rollout.pdf}
-    \caption{\textbf{Long-Horizon Autoregressive Rollout Benchmark ($H = 336$ Steps / 14 Days) on ETTh1.} Ground truth trajectory (black) contrasted against Contact-SSM (blue, MSE: $0.4839$), DLinear (green, MSE: $0.4825$), and Standard SSM (red, MSE: $0.6973$). While standard SSM collapses due to excessive dissipative decay, Contact-SSM accurately maintains phase coherence over the entire 14-day horizon.}
+    \caption{\textbf{Long-horizon autoregressive rollout comparison ($H = 336$ steps / 14 days) on ETTh1.} Ground truth trajectory (black) plotted alongside predictions from Contact-SSM (blue, MSE: $0.4839$), DLinear (green, MSE: $0.4825$), and Standard SSM (red, MSE: $0.6973$). While the standard SSM exhibits signal damping due to continuous contractive decay, Contact-SSM maintains amplitude and phase consistency over the full horizon.}
     \label{fig:multihorizon_rollout}
 \end{figure}
 
@@ -173,24 +173,24 @@ The end-to-end Contact-SSM architecture incorporates three modern structural mec
 We first verify the mathematical guarantees of Theorem~\ref{thm:cayley_invariance} over $10^4$ steps:
 \begin{itemize}[leftmargin=*]
     \item \textbf{Symplectic 2-Form Conservation:} For $\gamma = 0$, across 128 modes, $\max |\det(\mathbf{\Phi}) - 1.0| = 4.44 \times 10^{-16}$, verifying exact preservation of the symplectic 2-form to machine precision.
-    \item \textbf{Energy Conservation:} Contact-SSM maintains energy with a relative drift of $\Delta E / E_0 \le 4.50 \times 10^{-13}$ over $10,000$ consecutive steps, whereas standard Forward Euler experiences catastrophic energy blowup ($E = 2.0 \to 4.45$) within 500 steps.
+    \item \textbf{Energy Conservation:} Contact-SSM maintains energy with a relative drift of $\Delta E / E_0 \le 4.50 \times 10^{-13}$ over $10,000$ consecutive steps, whereas standard Forward Euler exhibits rapid numerical divergence ($E = 2.0 \to 4.45$) within 500 steps.
 \end{itemize}
 
 \begin{figure}[t]
     \centering
     \includegraphics[width=\textwidth]{figures/fig2_phase_portrait_attractor.pdf}
-    \caption{\textbf{Phase-Space Strange Attractor Invariance (Lorenz-96 Dynamics).} (a) Ground truth toroidal attractor manifold. (b) Contact-SSM trajectory preserves phase-space volume and bounded orbits over extended horizons. (c) Baseline failures: Forward Euler explodes outwards due to non-symplectic artificial energy growth, while standard SSM collapses inward to the origin due to unconstrained dissipative damping.}
+    \caption{\textbf{Phase-space trajectories on chaotic Lorenz-96 dynamics.} (a) Ground truth attractor trajectory. (b) Contact-SSM rollout preserving bounded orbital geometry over extended horizons. (c) Comparison baselines: Forward Euler diverges outward due to numerical energy inflation, while the standard SSM decays toward the origin due to contractive damping.}
     \label{fig:phase_portrait}
 \end{figure}
 
 \subsection{Real-World Long-Horizon Benchmark: ETTh1}
-We evaluate Contact-SSM on the canonical ETTh1 benchmark \cite{zeng2023are} across horizons $H \in \{96, 192, 336\}$ with lookback $L = 96$. We compare against DLinear \cite{zeng2023are} and Standard SSM (pure dissipative decay). Results are detailed in Table~\ref{tab:multihorizon_results} and illustrated in Figure~\ref{fig:multihorizon_rollout}.
+We evaluate Contact-SSM on the standard ETTh1 benchmark \cite{zeng2023are} across horizons $H \in \{96, 192, 336\}$ with lookback $L = 96$. We compare against DLinear \cite{zeng2023are} and Standard SSM (pure dissipative decay). Results are detailed in Table~\ref{tab:multihorizon_results} and illustrated in Figure~\ref{fig:multihorizon_rollout}.
 
 \begin{table}[h]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
-\caption{\textbf{Multi-Horizon Forecasting Performance on ETTh1 ($L=96$).} Lower is better. Bold denotes best deep sequence model.}
+\caption{\textbf{Multi-horizon forecasting performance on ETTh1 ($L=96$).} Lower values indicate better performance. Bold values denote the lowest error among deep sequence architectures.}
 \label{tab:multihorizon_results}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
@@ -198,33 +198,33 @@ We evaluate Contact-SSM on the canonical ETTh1 benchmark \cite{zeng2023are} acro
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
 \textbf{Model Architecture} & \textbf{MSE} & \textbf{MAE} & \textbf{MSE} & \textbf{MAE} & \textbf{MSE} & \textbf{MAE} \\
 \midrule
-Standard SSM (Mamba-style) & 0.4733 & 0.4830 & 0.5695 & 0.5391 & 0.6973 & 0.6228 \\
-DLinear (AAAI 2023 SOTA) & 0.3864 & 0.3986 & \textbf{0.4360} & \textbf{0.4293} & \textbf{0.4825} & \textbf{0.4597} \\
+Standard SSM (Mamba-style decay) & 0.4733 & 0.4830 & 0.5695 & 0.5391 & 0.6973 & 0.6228 \\
+DLinear \cite{zeng2023are} & 0.3864 & 0.3986 & \textbf{0.4360} & \textbf{0.4293} & \textbf{0.4825} & \textbf{0.4597} \\
 \midrule
 \textbf{Contact-SSM (Ours)} & \textbf{0.3846} & \textbf{0.4060} & 0.4596 & 0.4488 & 0.4839 & 0.4630 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Discussion of Results.} At $H=336$, Standard SSM suffers catastrophic failure ($\mathrm{MSE} = 0.6973$) as exponential decay flattens out periodic fluctuations. In contrast, Contact-SSM maintains structural phase coherence, achieving a \textbf{30.6\% error reduction} over Standard SSM ($0.4839$ vs. $0.6973$). Furthermore, on $H=96$, Contact-SSM outperforms DLinear ($0.3846$ vs. $0.3864$), demonstrating that a physically grounded deep SSM can surpass linear baselines without overfitting.
+\paragraph{Discussion of Results.} At $H=336$, the standard SSM exhibits substantial error growth ($\mathrm{MSE} = 0.6973$) as exponential decay suppresses oscillatory variations. In contrast, Contact-SSM retains phase coherence, yielding a $30.6\%$ error reduction over the standard SSM ($0.4839$ vs. $0.6973$). At $H=96$, Contact-SSM obtains lower error than DLinear ($0.3846$ vs. $0.3864$), indicating that geometric inductive biases can improve forecasting accuracy without parameter overfitting.
 
-\paragraph{Cross-Dataset Generalization: ETTh2 Evaluation.}
-To verify cross-dataset robustness, we evaluated Contact-SSM on the distinct ETTh2 benchmark ($L=96, H=96$). As reported in Table~\ref{tab:etth2_results}, Standard SSM diverges catastrophically ($\mathrm{MSE} = 1.7068, \mathrm{MAE} = 1.0711$), whereas Contact-SSM achieves $\mathrm{MSE} = 0.3080$, delivering an \textbf{8.2\% error reduction over DLinear} ($0.3354$) and an \textbf{81.9\% error collapse over Standard SSM}.
+\paragraph{Cross-Dataset Evaluation: ETTh2.}
+To assess generalization across different dataset distributions, models were evaluated on the ETTh2 benchmark ($L=96, H=96$). As shown in Table~\ref{tab:etth2_results}, the standard SSM displays significant performance degradation ($\mathrm{MSE} = 1.7068, \mathrm{MAE} = 1.0711$), while Contact-SSM obtains $\mathrm{MSE} = 0.3080$, reflecting an $8.2\%$ error reduction relative to DLinear ($0.3354$) and an $81.9\%$ error reduction relative to the standard SSM.
 
 \begin{table}[h]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
-\caption{\textbf{Real-World Generalization Benchmark on ETTh2 ($L=96, H=96$).}}
+\caption{\textbf{Cross-dataset evaluation on ETTh2 ($L=96, H=96$).}}
 \label{tab:etth2_results}
 \begin{tabular}{@{}lccl@{}}
 \toprule
 \textbf{Model Architecture} & \textbf{Test MSE} & \textbf{Test MAE} & \textbf{Relative Performance} \\
 \midrule
-Standard SSM (Mamba-style decay) & 1.7068 & 1.0711 & Diverged / Severely degraded \\
-DLinear (AAAI 2023 SOTA) & 0.3354 & 0.3906 & Strong linear baseline \\
+Standard SSM (Mamba-style decay) & 1.7068 & 1.0711 & Degraded rollout \\
+DLinear \cite{zeng2023are} & 0.3354 & 0.3906 & Linear baseline \\
 Contact-SSM + Wavelet (Ours) & 0.3135 & 0.3576 & $-6.5\%$ error vs. DLinear \\
-\textbf{Contact-SSM + Linear (Ours)} & \textbf{0.3080} & \textbf{0.3536} & \textbf{$-8.2\%$ error vs. DLinear ($-81.9\%$ vs. SSM)} \\
+\textbf{Contact-SSM + Linear (Ours)} & \textbf{0.3080} & \textbf{0.3536} & \textbf{Lowest test error} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -232,7 +232,7 @@ Contact-SSM + Wavelet (Ours) & 0.3135 & 0.3576 & $-6.5\%$ error vs. DLinear \\
 \begin{figure}[t]
     \centering
     \includegraphics[width=\textwidth]{figures/fig3_error_scaling_ablation.pdf}
-    \caption{\textbf{Error Scaling and Spectral Ablation Dynamics.} (a) Test MSE scaling as horizon $H$ increases, illustrating the 30.6\% performance collapse of Standard SSM relative to Contact-SSM. (b) Validation convergence trajectories during spectral ablation: Fourier features suffer from Gibbs-type validation degradation ($0.704 \to 0.758$), whereas the Mexican Hat Wavelet maintains monotonic stability, and Pure Linear achieves optimal generalization ($0.3846$).}
+    \caption{\textbf{Error scaling across horizons and spectral ablation dynamics.} (a) Test MSE as forecast horizon $H$ increases, illustrating error growth in the standard SSM relative to Contact-SSM. (b) Validation loss trajectories during spectral ablation: Fourier embeddings exhibit validation degradation ($0.704 \to 0.758$), whereas Mexican Hat wavelets display stable convergence, and pure linear embeddings achieve the lowest test error ($0.3846$).}
     \label{fig:ablation_scaling}
 \end{figure}
 
@@ -243,25 +243,25 @@ We investigate whether basis expansions enhance Contact-SSM performance by bench
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
-\caption{\textbf{Spectral Feature Embedding Ablation on ETTh1 ($L=96, H=96$).}}
+\caption{\textbf{Spectral feature embedding ablation on ETTh1 ($L=96, H=96$).}}
 \label{tab:ablation_results}
 \begin{tabular}{@{}lccl@{}}
 \toprule
 \textbf{Embedding Formulation} & \textbf{Test MSE} & \textbf{Test MAE} & \textbf{Convergence Behavior} \\
 \midrule
-Multi-Scale Fourier Features & 0.3975 & 0.4124 & Gibbs ringing degradation (Val: $0.704 \to 0.758$) \\
-Mexican Hat Wavelet (Ours) & 0.3966 & 0.4105 & Monotonically stable validation ($0.6979$) \\
-\textbf{Pure Linear (No Expansion)} & \textbf{0.3846} & \textbf{0.4060} & Optimal generalization (No phase warping) \\
+Multi-Scale Fourier Features & 0.3975 & 0.4124 & Validation loss degradation (Val: $0.704 \to 0.758$) \\
+Mexican Hat Wavelet (Ours) & 0.3966 & 0.4105 & Stable validation convergence ($0.6979$) \\
+\textbf{Pure Linear (No Expansion)} & \textbf{0.3846} & \textbf{0.4060} & Lowest test error \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Why Linear Embedding Wins.} While Mexican Hat wavelets suppress the Gibbs ringing observed in Fourier features, Pure Linear embedding achieves the lowest overall error ($0.3846$). Unlike Transformers which lack intrinsic temporal awareness and require artificial positional frequencies, the Contact-SSM latent state \textit{inherently constitutes a continuous harmonic oscillator} with natural modes $\omega_i = \sqrt{k_i/m_i}$. Consequently, non-linear basis expansions introduce coordinate warping; a direct canonical linear projection permits the Hamiltonian operator to act directly on physical coordinates without distortion.
+\paragraph{Analysis of Embedding Formulations.} While Mexican Hat wavelets mitigate the oscillations observed in Fourier features, linear projections obtain the lowest overall error ($0.3846$). Because the Contact-SSM latent state directly parameterizes harmonic oscillator modes $\omega_i = \sqrt{k_i/m_i}$, the architecture possesses intrinsic frequency representation capabilities. Additional non-linear basis expansions may introduce redundant coordinate transformations, whereas canonical linear projections allow the continuous transition operator to act directly on the input representations without coordinate distortion.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-In this paper, we introduced Contact-SSM, a geometric state-space architecture that overcomes the dissipative limitations of standard SSMs by formulating sequence evolution on odd-dimensional contact manifolds. By coupling an infinitesimal Lie generator $\mathfrak{sp}(2d, \mathbb{R}) \oplus \mathbb{R}$ with the Generalized Symplectic Cayley Transform, Contact-SSM enforces exact unit-disk spectral stability, eliminating secular phase drift while supporting $\mathcal{O}(L)$ parallel associative training on GPUs. Extensive experiments confirm that Contact-SSM resolves the long-horizon collapse of existing SSMs, beating both standard SSMs and linear baselines on benchmark datasets.
+In this work, we introduced Contact-SSM, a geometric state-space architecture designed to address the dissipative constraints of conventional SSMs by formulating sequence transitions on odd-dimensional contact manifolds. By parameterizing continuous generators on $\mathfrak{sp}(2d, \mathbb{R}) \oplus \mathbb{R}$ and discretizing via the Generalized Symplectic Cayley Transform, Contact-SSM ensures spectral stability on the complex unit disk, preserving conservative invariants while permitting parallel associative prefix scans in $\mathcal{O}(\log L)$ depth. Empirical evaluations on chaotic systems and long-horizon forecasting benchmarks indicate that Contact-SSM preserves phase coherence over extended rollouts and provides competitive forecasting accuracy relative to existing state-space and linear baselines.
 
 \bibliographystyle{plain}
 \bibliography{references}
