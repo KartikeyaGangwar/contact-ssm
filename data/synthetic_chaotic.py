@@ -77,14 +77,14 @@ def get_lorenz96_loaders(
     """Generates train/val DataLoaders for Lorenz-96 chaos."""
     data = generate_lorenz96(num_steps=10000, d=d, f=f, dt=0.05)
 
-    # Standardize data
-    mean = data.mean(axis=0, keepdims=True)
-    std = data.std(axis=0, keepdims=True) + 1e-6
-    data_norm = (data - mean) / std
-
-    split = int(len(data_norm) * 0.8)
-    train_data = data_norm[:split]
-    val_data = data_norm[split:]
+    # Split before fitting normalization statistics so validation remains unseen.
+    split = int(len(data) * 0.8)
+    train_raw = data[:split]
+    val_raw = data[split:]
+    mean = train_raw.mean(axis=0, keepdims=True)
+    std = train_raw.std(axis=0, keepdims=True) + 1e-6
+    train_data = (train_raw - mean) / std
+    val_data = (val_raw - mean) / std
 
     train_ds = TimeSeriesWindowDataset(train_data, seq_len=seq_len, pred_len=pred_len)
     val_ds = TimeSeriesWindowDataset(val_data, seq_len=seq_len, pred_len=pred_len)

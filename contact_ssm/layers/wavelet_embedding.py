@@ -7,7 +7,7 @@ from typing import Optional
 class MexicanHatWaveletEmbedding(nn.Module):
     """Multi-Scale Mexican Hat (Ricker) Wavelet Feature Embedding.
 
-    Inspired by Kartikeya's Undergraduate Dissertation on CP-HNN:
+    Formulated via Mexican Hat (Ricker) Wavelets:
         psi(u) = (1 - u^2 / sigma^2) * exp(-u^2 / (2 * sigma^2))
 
     Mathematically proportional to the negative Laplacian of a Gaussian (-nabla^2 G).

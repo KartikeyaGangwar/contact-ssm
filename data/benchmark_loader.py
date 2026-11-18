@@ -31,11 +31,12 @@ class StandardBenchmarkDataset(Dataset):
         # Drop date column, keep numerical features
         data_raw = df.iloc[:, 1:].values.astype(np.float32)
 
-        # Standard ETTh1 splits: 12 months train, 4 months val, 4 months test
-        # (hourly data: 24 steps/day)
-        n_train = 12 * 30 * 24  # 8640
-        n_val = 4 * 30 * 24     # 2880
-        n_test = 4 * 30 * 24    # 2880
+        # ETT hourly and 15-minute datasets cover the same calendar periods,
+        # but the latter has four samples per hour.
+        samples_per_day = 96 if os.path.basename(csv_path).lower().startswith("ettm") else 24
+        n_train = 12 * 30 * samples_per_day
+        n_val = 4 * 30 * samples_per_day
+        n_test = 4 * 30 * samples_per_day
 
         border1s = [0, n_train - seq_len, n_train + n_val - seq_len]
         border2s = [n_train, n_train + n_val, n_train + n_val + n_test]

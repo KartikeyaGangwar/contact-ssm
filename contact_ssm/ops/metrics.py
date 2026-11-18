@@ -1,6 +1,6 @@
 """Wasserstein-1 Optimal Transport & Phase-Space Distribution Metrics.
 
-Adapted from Kartikeya's Bayesian PINN Fidelity / Two-Chain Analysis.
+Statistical Metrics and Distribution Distance Operators for Dynamical Sequence Evaluation.
 Used to evaluate long-horizon chaotic rollouts where point MSE is uninformative
 due to positive Lyapunov exponents (the butterfly effect), but the underlying
 attractor measure (distribution in phase space) must be preserved.
@@ -15,13 +15,20 @@ from typing import Dict, Any, Tuple
 def wasserstein_1d(u: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
     """Exact 1-Wasserstein distance between two 1D empirical distributions on GPU.
 
-    For sorted 1D samples: W_1(u, v) = (1/N) * sum |u_(i) - v_(i)|
+    Computes the exact empirical 1-Wasserstein distance, including when
+    the two samples have different sizes.
     """
-    assert u.ndim == 1 and v.ndim == 1, "Expected 1D tensors"
-    n = min(len(u), len(v))
-    u_sorted, _ = torch.sort(u[:n])
-    v_sorted, _ = torch.sort(v[:n])
-    return torch.mean(torch.abs(u_sorted - v_sorted))
+    if u.ndim != 1 or v.ndim != 1:
+        raise ValueError("Expected 1D tensors")
+    if u.numel() == 0 or v.numel() == 0:
+        raise ValueError("Wasserstein distance requires non-empty samples")
+    u_sorted = torch.sort(u).values
+    v_sorted = torch.sort(v).values
+    support = torch.sort(torch.cat([u_sorted, v_sorted])).values
+    widths = support[1:] - support[:-1]
+    u_cdf = torch.searchsorted(u_sorted, support[:-1], right=True) / u_sorted.numel()
+    v_cdf = torch.searchsorted(v_sorted, support[:-1], right=True) / v_sorted.numel()
+    return torch.sum(torch.abs(u_cdf - v_cdf) * widths)
 
 
 def marginal_wasserstein_distance(
@@ -40,6 +47,8 @@ def marginal_wasserstein_distance(
     pred_flat = pred.reshape(-1, pred.shape[-1])
     target_flat = target.reshape(-1, target.shape[-1])
     D = pred_flat.shape[-1]
+    if target_flat.shape[-1] != D:
+        raise ValueError("pred and target must have the same number of channels")
 
     w1_vals = []
     for d in range(D):
@@ -71,6 +80,8 @@ def sliced_wasserstein_distance(
     pred_flat = pred.reshape(-1, pred.shape[-1])
     target_flat = target.reshape(-1, target.shape[-1])
     D = pred_flat.shape[-1]
+    if target_flat.shape[-1] != D:
+        raise ValueError("pred and target must have the same number of channels")
     device = pred.device
     dtype = pred.dtype
 
@@ -82,14 +93,13 @@ def sliced_wasserstein_distance(
     pred_proj = torch.matmul(pred_flat, thetas.T)
     target_proj = torch.matmul(target_flat, thetas.T)
 
-    # Sort along sample dimension
-    pred_sorted, _ = torch.sort(pred_proj, dim=0)
-    target_sorted, _ = torch.sort(target_proj, dim=0)
-
-    # Compute mean absolute difference across all projections
-    n = min(pred_sorted.shape[0], target_sorted.shape[0])
-    swd = torch.mean(torch.abs(pred_sorted[:n] - target_sorted[:n]))
-    return swd
+    # Use the exact 1D empirical distance for each projection. This avoids
+    # silently discarding samples when the two distributions have different sizes.
+    distances = [
+        wasserstein_1d(pred_proj[:, i], target_proj[:, i])
+        for i in range(num_projections)
+    ]
+    return torch.stack(distances).mean()
 
 
 def compute_attractor_diagnostics(

@@ -94,6 +94,12 @@ def contact_cayley_dense(
     A = torch.cat([row1, row2], dim=-2)
 
     delta = dt * 0.5
+    if delta.ndim == 0:
+        delta = delta.reshape(1, 1)
+    elif delta.shape[-1] == 1:
+        delta = delta.unsqueeze(-1)
+    else:
+        delta = delta.unsqueeze(-1).unsqueeze(-1)
     I = torch.eye(2 * d, dtype=A.dtype, device=A.device)
 
     left = I - delta * A

@@ -75,6 +75,11 @@ $$\boxed{
 
 ## 3. Lie-Algebraic Parameterization & Linear-Contact Decomposition
 
+> **Implementation note:** the current neural implementation uses the $(q,p)$ phase
+> subsystem and its damped Cayley discretization. It does not currently propagate the
+> scalar contact action coordinate $s$; therefore the code should not be interpreted as
+> a full $(2d+1)$-dimensional contact integrator until that state is implemented.
+
 To construct an associative state-space model, we parameterize the contact Hamiltonian $\mathcal{H}$ as a quadratic-affine form:
 $$\mathcal{H}(\mathbf{q}, \mathbf{p}, s) = \frac{1}{2} \mathbf{p}^T \mathbf{M}^{-1} \mathbf{p} + \frac{1}{2} \mathbf{q}^T \mathbf{K} \mathbf{q} + \gamma s$$
 where:

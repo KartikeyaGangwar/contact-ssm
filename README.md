@@ -23,6 +23,11 @@ Modeling dynamical sequences over long horizons presents structural trade-offs a
 3. **Generalized Symplectic Cayley Transform**: Enforces spectral stability on the complex unit disk ($|\lambda| \le 1$), preserving symplectic structure with an empirical precision of $4.44 \times 10^{-16}$ in conservative modes.
 4. **Parallel Associative Prefix Scan**: Satisfies associative monoid properties, admitting parallel prefix scans in $\mathcal{O}(\log L)$ depth on GPU architectures.
 
+**Implementation scope:** the released block currently propagates the damped $(q,p)$ phase
+coordinates only. The scalar contact action coordinate $s$ from the full mathematical
+formulation is not yet part of the neural state, so claims below should be read as a
+phase-space damped SSM implementation rather than a complete $(q,p,s)$ contact flow.
+
 ---
 
 ## Empirical Results
@@ -68,6 +73,17 @@ Multi-horizon evaluation on ETTh1 across horizons $H \in \{96, 192, 336\}$:
 ---
 
 ## Installation and Usage
+
+### Single-file readable implementation
+
+If you want to study the complete forward path without navigating the package
+modules, open [`standalone_contact_ssm.py`](standalone_contact_ssm.py). It contains
+the Cayley math, associative scan, RevIN, Fourier/wavelet embeddings, contact
+blocks, forecaster, window utility, W1 metric, and a runnable smoke test:
+
+```bash
+python standalone_contact_ssm.py --embedding linear
+```
 
 ```bash
 git clone https://github.com/KartikeyaGangwar/contact-ssm.git

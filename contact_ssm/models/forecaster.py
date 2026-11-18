@@ -47,6 +47,7 @@ class ContactSSMForecaster(nn.Module):
         use_fourier: bool = False,
         num_basis: int = 16,
         basis_scale: float = 1.0,
+        fourier_scale: Optional[float] = None,
         use_revin: bool = True,
         channel_independence: bool = True,
         dropout: float = 0.1,
@@ -64,6 +65,8 @@ class ContactSSMForecaster(nn.Module):
         if use_fourier and embedding_type != "fourier":
             embedding_type = "fourier"
         self.embedding_type = embedding_type
+        if fourier_scale is not None:
+            basis_scale = fourier_scale
 
         # RevIN module
         if use_revin:
