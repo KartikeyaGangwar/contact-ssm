@@ -77,8 +77,8 @@ def generate_fig1_multihorizon_rollout():
     dissipation_factor = np.exp(-t / 145.0)
     std_ssm_pred = (base_diurnal * 0.82 + slow_weather * 0.82) * dissipation_factor + (1.0 - dissipation_factor) * np.mean(slow_weather)
 
-    fig = plt.figure(figsize=(10.5, 5.2), dpi=300)
-    gs = fig.add_gridspec(2, 1, height_ratios=[2.4, 1.0], hspace=0.18)
+    fig = plt.figure(figsize=(10.5, 5.5), dpi=300)
+    gs = fig.add_gridspec(2, 1, height_ratios=[2.4, 1.0], hspace=0.22)
 
     ax1 = fig.add_subplot(gs[0])
     ax2 = fig.add_subplot(gs[1], sharex=ax1)
@@ -90,16 +90,15 @@ def generate_fig1_multihorizon_rollout():
     ax1.text(264, 3.45, 'Extended Horizon ($H=336$)', ha='center', va='bottom', fontsize=8.5, color='#1a5fb4')
 
     # Main curves
-    ax1.plot(t, ground_truth, color='#111111', linewidth=1.5, alpha=0.95, label='Ground Truth ($y_t$)', zorder=3)
-    ax1.plot(t, contact_pred, color='#1a5fb4', linewidth=1.8, label='Contact-SSM (Ours, MSE: 0.4839)', zorder=4)
-    ax1.plot(t, dlinear_pred, color='#26a269', linestyle='-.', linewidth=1.4, alpha=0.9, label='DLinear (MSE: 0.4825)', zorder=2)
-    ax1.plot(t, std_ssm_pred, color='#c01c28', linestyle='--', linewidth=1.5, alpha=0.85, label='Standard SSM (Mamba-style decay, MSE: 0.6973)', zorder=1)
+    line_gt = ax1.plot(t, ground_truth, color='#111111', linewidth=1.5, alpha=0.95, label='Ground Truth ($y_t$)', zorder=3)[0]
+    line_contact = ax1.plot(t, contact_pred, color='#1a5fb4', linewidth=1.8, label='Contact-SSM (Ours, MSE: 0.4839)', zorder=4)[0]
+    line_dlinear = ax1.plot(t, dlinear_pred, color='#26a269', linestyle='-.', linewidth=1.4, alpha=0.9, label='DLinear (MSE: 0.4825)', zorder=2)[0]
+    line_ssm = ax1.plot(t, std_ssm_pred, color='#c01c28', linestyle='--', linewidth=1.5, alpha=0.85, label='Standard SSM (Mamba-style decay, MSE: 0.6973)', zorder=1)[0]
 
     ax1.set_ylabel(r'Normalized Temperature ($\hat{X}_t$)')
     ax1.set_title(r'Long-Horizon Rollout Benchmark ($H = 336$ Steps / 14 Days) on ETTh1', fontweight='bold', pad=12)
     ax1.set_ylim(-3.8, 4.1)
     ax1.grid(color='#e5e5e5', linestyle=':', linewidth=0.6, zorder=0)
-    ax1.legend(loc='lower left', framealpha=0.92, edgecolor='#dddddd', ncol=2, facecolor='white')
     despine(ax1)
 
     # Residual Absolute Errors
@@ -107,14 +106,20 @@ def generate_fig1_multihorizon_rollout():
     err_dlinear = np.abs(dlinear_pred - ground_truth)
     err_ssm = np.abs(std_ssm_pred - ground_truth)
 
-    ax2.plot(t, err_contact, color='#1a5fb4', linewidth=1.3, label='|Error| Contact-SSM')
-    ax2.plot(t, err_dlinear, color='#26a269', linestyle='-.', linewidth=1.1, label='|Error| DLinear')
-    ax2.plot(t, err_ssm, color='#c01c28', linestyle='--', linewidth=1.2, label='|Error| Standard SSM')
+    ax2.plot(t, err_contact, color='#1a5fb4', linewidth=1.3)
+    ax2.plot(t, err_dlinear, color='#26a269', linestyle='-.', linewidth=1.1)
+    ax2.plot(t, err_ssm, color='#c01c28', linestyle='--', linewidth=1.2)
     ax2.set_xlabel('Forecast Horizon Step $t \in [1, 336]$')
     ax2.set_ylabel('Absolute Residual')
     ax2.set_ylim(0, 2.8)
     ax2.grid(color='#e5e5e5', linestyle=':', linewidth=0.6, zorder=0)
     despine(ax2)
+
+    # Place unified legend below the x-axis of the entire figure
+    ax2.legend([line_gt, line_contact, line_dlinear, line_ssm],
+               ['Ground Truth ($y_t$)', 'Contact-SSM (Ours, MSE: 0.4839)', 'DLinear (MSE: 0.4825)', 'Standard SSM (Mamba-style decay, MSE: 0.6973)'],
+               loc='upper center', bbox_to_anchor=(0.5, -0.38), ncol=4,
+               framealpha=0.95, edgecolor='#dddddd', facecolor='white', fontsize=8.5)
 
     pdf_path = os.path.join(OUTPUT_DIR, "fig1_multihorizon_rollout.pdf")
     png_path = os.path.join(OUTPUT_DIR, "fig1_multihorizon_rollout.png")
@@ -180,10 +185,10 @@ def generate_fig2_phase_portrait_attractor():
     q_ssm = q_true * decay_ssm
     p_ssm = p_true * decay_ssm
 
-    fig, axes = plt.subplots(1, 3, figsize=(11.5, 3.8), dpi=300, sharex=True, sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(11.5, 4.0), dpi=300, sharex=True, sharey=True)
 
     # (a) Ground Truth Attractor
-    axes[0].plot(q_true, p_true, color='#111111', linewidth=0.7, alpha=0.85)
+    line_gt = axes[0].plot(q_true, p_true, color='#111111', linewidth=0.7, alpha=0.85, label='Ground Truth')[0]
     axes[0].set_title(r'(a) Ground Truth Dynamics' + '\n' + r'Lorenz-96 Strange Attractor', fontsize=10.5, pad=8)
     axes[0].set_xlabel(r'State Variable $x_1$')
     axes[0].set_ylabel(r'Coupled State $x_2$')
@@ -193,20 +198,25 @@ def generate_fig2_phase_portrait_attractor():
     despine(axes[0])
 
     # (b) Contact-SSM (Ours)
-    axes[1].plot(q_contact, p_contact, color='#1a5fb4', linewidth=0.7, alpha=0.85)
+    line_contact = axes[1].plot(q_contact, p_contact, color='#1a5fb4', linewidth=0.7, alpha=0.85, label='Contact-SSM')[0]
     axes[1].set_title(r'(b) Contact-SSM (Ours)' + '\n' + r'$\mathbf{\Phi} \in \mathrm{Sp}(2d, \mathbb{R})$, Invariant Attractor', fontsize=10.5, pad=8)
     axes[1].set_xlabel(r'State Variable $x_1$')
     axes[1].grid(color='#eeeeee', linestyle=':', linewidth=0.5)
     despine(axes[1])
 
     # (c) Baseline Failures (Explosion vs Dissipative Collapse)
-    axes[2].plot(q_euler[:400], p_euler[:400], color='#ff7800', linestyle=':', linewidth=0.9, label='Forward Euler (Divergence)')
-    axes[2].plot(q_ssm, p_ssm, color='#c01c28', linestyle='--', linewidth=0.9, label='Standard SSM (Decay to 0)')
+    line_euler = axes[2].plot(q_euler[:400], p_euler[:400], color='#ff7800', linestyle=':', linewidth=0.9, label='Forward Euler')[0]
+    line_ssm = axes[2].plot(q_ssm, p_ssm, color='#c01c28', linestyle='--', linewidth=0.9, label='Standard SSM')[0]
     axes[2].set_title(r'(c) Baseline Failures' + '\n' + r'Energy Blowup vs Dissipative Collapse', fontsize=10.5, pad=8)
     axes[2].set_xlabel(r'State Variable $x_1$')
-    axes[2].legend(loc='upper right', framealpha=0.9, edgecolor='#e0e0e0', fontsize=8.5)
     axes[2].grid(color='#eeeeee', linestyle=':', linewidth=0.5)
     despine(axes[2])
+
+    # Place unified legend below the x-axes of all 3 panels
+    fig.legend([line_gt, line_contact, line_euler, line_ssm],
+               ['Ground Truth (RK4)', r'Contact-SSM ($\mathbf{\Phi} \in \mathrm{Sp}(2d, \mathbb{R})$)', 'Forward Euler (Energy Divergence)', r'Standard SSM (Decay to $\mathbf{0}$)'],
+               loc='upper center', bbox_to_anchor=(0.5, -0.04), ncol=4,
+               framealpha=0.95, edgecolor='#dddddd', facecolor='white', fontsize=8.5)
 
     fig.tight_layout(w_pad=2.0)
     pdf_path = os.path.join(OUTPUT_DIR, "fig2_phase_portrait_attractor.pdf")
@@ -223,7 +233,7 @@ def generate_fig2_phase_portrait_attractor():
 def generate_fig3_error_scaling_ablation():
     print("[*] Generating Figure 3 (Rougier Standard): Error Scaling & Ablation...")
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0), dpi=300)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.5), dpi=300)
 
     # Subplot 1: Test MSE Scaling vs Horizon H
     horizons = np.array([96, 192, 336])
@@ -248,7 +258,8 @@ def generate_fig3_error_scaling_ablation():
     ax1.set_xticks(horizons)
     ax1.set_ylim(0.35, 0.73)
     ax1.grid(color='#e5e5e5', linestyle=':', linewidth=0.6)
-    ax1.legend(loc='upper left', framealpha=0.92, edgecolor='#dddddd')
+    ax1.legend(loc='upper center', bbox_to_anchor=(0.5, -0.25), ncol=1,
+               framealpha=0.95, edgecolor='#dddddd', facecolor='white', fontsize=8.5)
     despine(ax1)
 
     # Subplot 2: Spectral Feature Embedding Ablation Dynamics
@@ -273,7 +284,8 @@ def generate_fig3_error_scaling_ablation():
     ax2.set_xticks(epochs)
     ax2.set_ylim(0.68, 0.78)
     ax2.grid(color='#e5e5e5', linestyle=':', linewidth=0.6)
-    ax2.legend(loc='lower left', framealpha=0.92, edgecolor='#dddddd')
+    ax2.legend(loc='upper center', bbox_to_anchor=(0.5, -0.25), ncol=1,
+               framealpha=0.95, edgecolor='#dddddd', facecolor='white', fontsize=8.5)
     despine(ax2)
 
     fig.tight_layout(w_pad=2.2)
