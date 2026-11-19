@@ -1,13 +1,14 @@
 # Contact-SSM: Geometric Contact State-Space Models for Long-Horizon Dynamical Sequence Modeling
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24377514.svg)](https://doi.org/10.5281/zenodo.24377514)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c.svg?logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![CUDA Acceleration](https://img.shields.io/badge/CUDA-11.8+-76b900.svg?logo=nvidia&logoColor=white)](https://developer.nvidia.com/cuda-toolkit)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Paper: PDF](https://img.shields.io/badge/Paper-PDF-blue.svg)](paper/main.pdf)
+[![Preprint: Zenodo](https://img.shields.io/badge/Preprint-Zenodo-024dad.svg)](https://zenodo.org/records/24377514)
 
 > **Implementation of "Contact-SSM: Geometric Contact State-Space Models for Long-Horizon Dynamical Sequence Modeling"**  
 > **Author:** Kartikeya Gangwar (Department of Mathematics, University of Delhi)  
-> **Contact:** `kartikeysingh525@protonmail.com` | [GitHub](https://github.com/KartikeyaGangwar) | [ORCID: 0009-0009-1973-7532](https://orcid.org/0009-0009-1973-7532)
+> **Contact:** `kartikeysingh525@protonmail.com` | [GitHub](https://github.com/KartikeyaGangwar) | [ORCID: 0009-0009-1973-7532](https://orcid.org/0009-0009-1973-7532) | [Zenodo DOI: 10.5281/zenodo.24377514](https://doi.org/10.5281/zenodo.24377514)
 
 ---
 
@@ -166,8 +167,9 @@ If you build upon this architecture or use Contact-SSM in your research, please 
 @article{gangwar2026contactssm,
   title={Contact-SSM: Geometric Contact State-Space Models for Long-Horizon Dynamical Sequence Modeling},
   author={Gangwar, Kartikeya},
-  journal={arXiv preprint},
-  year={2026}
+  year={2026},
+  doi={10.5281/zenodo.24377514},
+  publisher={Zenodo}
 }
 ```
 
