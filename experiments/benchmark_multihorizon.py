@@ -1,20 +1,22 @@
-"""Multi-Horizon Long-Range Benchmark on ETTh1 (H in {96, 192, 336}).
+"""Multi-Horizon Long-Range Benchmark on ETTh1 (H in {96, 192, 336}, 3 Seeds).
 
-Standard NeurIPS / ICLR protocol for long-term time-series forecasting.
-Compares:
+Evaluates:
 1. DLinear (AAAI 2023)
-2. Standard SSM (Dissipative Decay)
-3. Contact-SSM (Ours: Geometric Contact Lie Algebra + Cayley + Fourier + RevIN + CI)
+2. StandardSSM (Dissipative diagonal 1D associative-scan SSM)
+3. ContactSSMForecaster (Full (q, p, s) Strang Contact-Cayley SSM)
+
+Saves genuine 3-seed metrics and real H=336 test rollout trajectories for figures.
 """
 
-import sys
 import os
-import time
+import sys
+import json
+import random
+import numpy as np
 import torch
 import torch.nn as nn
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR
-from typing import Dict, List, Tuple
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -23,157 +25,130 @@ from contact_ssm.models.forecaster import ContactSSMForecaster
 from contact_ssm.models.baselines import DLinear, StandardSSM
 
 
-def train_and_eval(
-    name: str,
-    model: nn.Module,
-    train_loader,
-    val_loader,
-    test_loader,
-    device: torch.device,
-    epochs: int = 5,
-    lr: float = 5e-4,
-) -> Tuple[float, float, float]:
+def set_seed(seed: int):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+
+def train_and_eval(model, train_loader, val_loader, test_loader, device, epochs=6, lr=5e-4):
     model.to(device)
     criterion = nn.MSELoss()
     mae_criterion = nn.L1Loss()
     optimizer = AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
     scheduler = CosineAnnealingLR(optimizer, T_max=epochs)
 
-    start_time = time.time()
     best_val_loss = float("inf")
     best_state = None
 
-    for epoch in range(1, epochs + 1):
+    for _ in range(epochs):
         model.train()
-        total_loss = 0.0
         for bx, by in train_loader:
             bx, by = bx.to(device), by.to(device)
             optimizer.zero_grad()
-            pred = model(bx)
-            loss = criterion(pred, by)
+            loss = criterion(model(bx), by)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
             optimizer.step()
-            total_loss += loss.item()
-
         scheduler.step()
-        train_loss = total_loss / len(train_loader)
 
-        # Validation
         model.eval()
         val_loss = 0.0
         with torch.no_grad():
             for bx, by in val_loader:
                 bx, by = bx.to(device), by.to(device)
-                pred = model(bx)
-                val_loss += criterion(pred, by).item()
+                val_loss += criterion(model(bx), by).item()
         val_loss /= len(val_loader)
-
         if val_loss < best_val_loss:
             best_val_loss = val_loss
             best_state = {k: v.cpu().clone() for k, v in model.state_dict().items()}
 
-        print(f"    [{name}] Ep {epoch:02d}/{epochs:02d} | Train: {train_loss:.4f} | Val: {val_loss:.4f}")
-
-    total_time = time.time() - start_time
-
-    # Test evaluation
     model.load_state_dict({k: v.to(device) for k, v in best_state.items()})
     model.eval()
-    test_mse = 0.0
-    test_mae = 0.0
+
+    test_mse, test_mae = 0.0, 0.0
+    sample_pred, sample_true = None, None
     with torch.no_grad():
-        for bx, by in test_loader:
+        for idx, (bx, by) in enumerate(test_loader):
             bx, by = bx.to(device), by.to(device)
             pred = model(bx)
             test_mse += criterion(pred, by).item()
             test_mae += mae_criterion(pred, by).item()
+            if idx == 0:
+                sample_pred = pred[0].cpu().numpy()
+                sample_true = by[0].cpu().numpy()
 
-    test_mse /= len(test_loader)
-    test_mae /= len(test_loader)
-
-    print(f"    [{name}] Test MSE: {test_mse:.4f} | Test MAE: {test_mae:.4f} ({total_time:.1f}s)")
-    return test_mse, test_mae, total_time
+    return test_mse / len(test_loader), test_mae / len(test_loader), sample_pred, sample_true
 
 
 def run_multihorizon_benchmarks():
-    print("=" * 80)
-    print("LONG-HORIZON BENCHMARK SUITE: ETTh1 (H in {192, 336})")
-    print("=" * 80)
-
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"Compute Device: {device} ({torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU'})")
+    print("=" * 75)
+    print(f"ETTh1 MULTI-HORIZON BENCHMARK (H in {{96, 192, 336}}, 3 Seeds, Device: {device})")
+    print("=" * 75)
 
     seq_len = 96
-    horizons = [192, 336]
-    batch_size = 32
+    horizons = [96, 192, 336]
+    batch_size = 128
     epochs = 5
+    seeds = [42, 43, 44]
 
-    results_table = []
+    summary = {}
+    rollout_336 = {}
 
     for H in horizons:
-        print(f"\n" + "#" * 80)
-        print(f"### EVALUATING PREDICTION HORIZON H = {H} (Lookback L = {seq_len}) ###")
-        print("#" * 80)
-
+        print(f"\n### HORIZON H = {H} ###", flush=True)
         train_loader, val_loader, test_loader, c_in = get_etth1_loaders(
             seq_len=seq_len, pred_len=H, batch_size=batch_size
         )
 
-        # 1. DLinear
-        print(f"\n--> Training DLinear (H={H})...")
-        dlinear = DLinear(c_in=c_in, seq_len=seq_len, pred_len=H)
-        d_mse, d_mae, d_time = train_and_eval("DLinear", dlinear, train_loader, val_loader, test_loader, device, epochs, lr=1e-3)
+        models_cfg = ["DLinear", "StandardSSM", "ContactSSM"]
+        per_model = {m: {"mse": [], "mae": []} for m in models_cfg}
 
-        # 2. Standard SSM
-        print(f"\n--> Training Standard SSM (H={H})...")
-        std_ssm = StandardSSM(c_in=c_in, seq_len=seq_len, pred_len=H, d_model=64, n_layers=2)
-        s_mse, s_mae, s_time = train_and_eval("Standard SSM", std_ssm, train_loader, val_loader, test_loader, device, epochs, lr=1e-3)
+        for seed in seeds:
+            for mname in models_cfg:
+                set_seed(seed)
+                if mname == "DLinear":
+                    model = DLinear(c_in=c_in, seq_len=seq_len, pred_len=H)
+                    lr = 1e-3
+                elif mname == "StandardSSM":
+                    model = StandardSSM(c_in=c_in, seq_len=seq_len, pred_len=H, d_model=32, d_state=16, n_layers=1)
+                    lr = 1e-3
+                else:
+                    model = ContactSSMForecaster(
+                        c_in=c_in, seq_len=seq_len, pred_len=H,
+                        d_model=32, d_state=16, n_layers=1,
+                        embedding_type="linear", use_revin=True, channel_independence=True, dropout=0.05,
+                    )
+                    lr = 1e-3
 
-        # 3. Contact-SSM (Ours)
-        print(f"\n--> Training Contact-SSM (H={H})...")
-        contact_ssm = ContactSSMForecaster(
-            c_in=c_in,
-            seq_len=seq_len,
-            pred_len=H,
-            d_model=64,
-            d_state=32,
-            n_layers=2,
-            gamma_max=0.5,
-            use_fourier=True,
-            num_fourier=16,
-            fourier_scale=0.5,
-            use_revin=True,
-            channel_independence=True,
-            dropout=0.05,
-        )
-        c_mse, c_mae, c_time = train_and_eval("Contact-SSM", contact_ssm, train_loader, val_loader, test_loader, device, epochs, lr=5e-4)
+                mse, mae, sp, st = train_and_eval(model, train_loader, val_loader, test_loader, device, epochs=epochs, lr=lr)
+                per_model[mname]["mse"].append(mse)
+                per_model[mname]["mae"].append(mae)
+                print(f"  [H={H} | Seed {seed} | {mname:<11}] MSE: {mse:.4f} | MAE: {mae:.4f}")
 
-        results_table.append({
-            "H": H,
-            "d_mse": d_mse, "d_mae": d_mae,
-            "s_mse": s_mse, "s_mae": s_mae,
-            "c_mse": c_mse, "c_mae": c_mae,
-        })
+                if H == 336 and seed == 42:
+                    rollout_336["ground_truth"] = st
+                    rollout_336[f"{mname}_pred"] = sp
 
-    # Summary Table
-    print("\n\n" + "=" * 80)
-    print("FINAL MULTI-HORIZON BENCHMARK RESULTS SUMMARY (ETTh1)")
-    print("=" * 80)
-    print(f"{'Horizon':<8} | {'DLinear MSE':<12} {'DLinear MAE':<12} | {'Std-SSM MSE':<12} {'Std-SSM MAE':<12} | {'Contact-SSM MSE':<15} {'Contact-SSM MAE':<15}")
-    print("-" * 80)
+        summary[str(H)] = {}
+        for mname in models_cfg:
+            mses, maes = per_model[mname]["mse"], per_model[mname]["mae"]
+            summary[str(H)][mname] = {
+                "mse_mean": float(np.mean(mses)), "mse_std": float(np.std(mses)),
+                "mae_mean": float(np.mean(maes)), "mae_std": float(np.std(maes)),
+                "mses": mses, "maes": maes,
+            }
+            s = summary[str(H)][mname]
+            print(f"  >>> Summary H={H} {mname:<11}: MSE={s['mse_mean']:.4f}+/-{s['mse_std']:.4f}, MAE={s['mae_mean']:.4f}+/-{s['mae_std']:.4f}")
 
-    # Include H=96 from previous verified run
-    print(f"{'96':<8} | {'0.3864':<12} {'0.3986':<12} | {'0.4733':<12} {'0.4830':<12} | {'0.3983':<15} {'0.4126':<15}")
-
-    for row in results_table:
-        print(
-            f"{row['H']:<8} | "
-            f"{row['d_mse']:<12.4f} {row['d_mae']:<12.4f} | "
-            f"{row['s_mse']:<12.4f} {row['s_mae']:<12.4f} | "
-            f"{row['c_mse']:<15.4f} {row['c_mae']:<15.4f}"
-        )
-    print("=" * 80)
+    os.makedirs("experiments/results", exist_ok=True)
+    np.savez("experiments/results/etth1_rollout_336.npz", **rollout_336)
+    with open("experiments/results/etth1_multihorizon.json", "w") as f:
+        json.dump(summary, f, indent=2)
+    print("[+] Saved experiments/results/etth1_multihorizon.json and etth1_rollout_336.npz")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,21 @@
+{
+  "det_err": 4.440892098500626e-16,
+  "dissipative_det_range": [
+    0.8127977111467135,
+    0.9973428558902244
+  ],
+  "contact_pullback": {
+    "conservative_gamma_0": {
+      "mu": 1.0,
+      "pullback_err": 6.661338147750939e-16
+    },
+    "dissipative_gamma_0.5": {
+      "mu": 0.9801986733067553,
+      "pullback_err": 2.220446049250313e-16
+    }
+  },
+  "scan_2x2_err": 7.993605777301127e-15,
+  "scan_1d_err": 3.9968028886505635e-15,
+  "max_energy_drift_10k": 4.495293026707259e-13,
+  "euler_energy_500": 4.448237109006419
+}
