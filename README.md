@@ -7,7 +7,7 @@
 
 > **Conformal Contact State-Space Models via Strang Contact-Cayley Splitting for Long-Horizon Dynamical Sequence Modeling**  
 > **Author:** Kartikeya Gangwar (Department of Mathematics, University of Delhi)  
-> **Target Venues:** *Nonlinearity* (IOP Publishing & London Mathematical Society) & *ICLR 2027 Workshop Track*  
+> **Target Venues:** *Journal of Statistical Mechanics: Theory and Experiment (JSTAT, IOP + SISSA)* & *ICLR 2027 Workshop Track*  
 > **Contact:** `kartikeyagangwar@proton.me` | [GitHub](https://github.com/KartikeyaGangwar) | [ORCID: 0009-0009-1973-7532](https://orcid.org/0009-0009-1973-7532) | [Zenodo DOI: 10.5281/zenodo.24377514](https://doi.org/10.5281/zenodo.24377514)
 
 ---

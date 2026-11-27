@@ -1,7 +1,7 @@
 # Contact-SSM: Conformal Contact State-Space Models via Strang Contact-Cayley Splitting
 
 **Architect:** Kartikeya Gangwar (Lead Investigator / Mathematical Formulation)  
-**Target Venues:** *Nonlinearity* (IOP Publishing & London Mathematical Society) & *ICLR 2027 Workshop Track*
+**Target Venues:** *Journal of Statistical Mechanics: Theory and Experiment (JSTAT, IOP + SISSA)* & *ICLR 2027 Workshop Track*
 
 ---
 

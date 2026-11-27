@@ -1,4 +1,4 @@
-"""Creates a clean, double-anonymous supplementary code archive for Nonlinearity (IOP/LMS) & ICLR 2027 Workshop."""
+"""Creates a clean, double-anonymous supplementary code archive for JSTAT (IOP/SISSA) & ICLR 2027 Workshop."""
 
 import os
 import zipfile
