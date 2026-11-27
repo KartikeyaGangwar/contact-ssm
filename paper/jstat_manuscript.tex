@@ -124,7 +124,7 @@ For all $\mathbf{M} \succ 0$, $\mathbf{K} \succ 0$, $\gamma \ge 0$, and $\Delta 
     \end{equation}
     hence strictly preserving the contact hyperplane distribution $\xi = \ker \alpha$ for all step sizes $\Delta t > 0$.
     \item \textbf{Conservative Symplectic Limit ($\gamma = 0$):} $\mathbf{\Psi}_{\mathrm{Strang}}(\Delta t) = \mathbf{\Psi}_0(\Delta t)$ is an exact contactomorphism ($\mathbf{\Psi}_0^*\alpha = \alpha$), and its phase block satisfies $\mathbf{\Phi}_0^T \mathbf{J}\mathbf{\Phi}_0 = \mathbf{J}$ with all eigenvalues on the complex unit circle ($|\lambda_i| = 1$).
-    \item \textbf{Lyapunov Contractivity ($\gamma > 0$):} The phase block $\mathbf{\Phi}_{\mathrm{Strang}} = \mathrm{diag}(\mathbf{I}, e^{-\delta\gamma}\mathbf{I})\,\mathbf{\Phi}_0\,\mathrm{diag}(\mathbf{I}, e^{-\delta\gamma}\mathbf{I})$ ($\delta = \Delta t/2$) has determinant $\det(\mathbf{\Phi}_{\mathrm{Strang}}) = e^{-d\gamma\Delta t} < 1$, spectral radius $\rho(\mathbf{\Phi}_{\mathrm{Strang}}) < 1$, and guarantees monotonic energy decay $E(\mathbf{q}_{t+1}, \mathbf{p}_{t+1}) \le E(\mathbf{q}_t, \mathbf{p}_t)$.
+    \item \textbf{Lyapunov Contractivity ($\gamma > 0$):} With $\delta = \Delta t/2$ and $\mathbf{D}_\delta = \mathrm{diag}(\mathbf{I}, e^{-\delta\gamma}\mathbf{I})$, the phase block $\mathbf{\Phi}_{\mathrm{Strang}} = \mathbf{D}_\delta \mathbf{\Phi}_0 \mathbf{D}_\delta$ satisfies $\det(\mathbf{\Phi}_{\mathrm{Strang}}) = e^{-d\gamma\Delta t} < 1$, spectral radius $\rho(\mathbf{\Phi}_{\mathrm{Strang}}) < 1$, and monotonic energy decay $E_{t+1} \le E_t$.
 \end{enumerate}
 \end{theorem}
 
@@ -137,7 +137,7 @@ The complete proof is given in Appendix~\ref{app:proof_strang}. For diagonal dec
 -2\delta k_i r_i & (1 - \delta^2\omega_i^2) r_i^2
 \end{bmatrix},
 \end{equation}
-while the action increment is computed algebraically from consecutive phase states $(\mathbf{q}_{t-1}, \mathbf{p}_{t-1}, \mathbf{q}_t, \mathbf{p}_t)$ via $p^-_{i} = r_i p_{t-1,i}$ and $p^+_i = r_i^{-1} p_{t,i}$:
+while the action increment evolves algebraically from consecutive phase pairs $(\mathbf{q}_{t-1}, \mathbf{p}_{t-1})$ and $(\mathbf{q}_t, \mathbf{p}_t)$ via $p^-_i = r_i p_{t-1,i}$ and $p^+_i = r_i^{-1} p_{t,i}$:
 \begin{equation}
 \label{eq:action_recurrence}
 s_{t,i} = r_i^2 s_{t-1, i} + r_i \Delta t \left[ \frac{(r_i p_{t-1,i} + r_i^{-1} p_{t,i})^2}{8m_i} - \frac{k_i(q_{t-1,i} + q_{t,i})^2}{8} + u_{s,t,i} \right].
@@ -148,7 +148,7 @@ s_{t,i} = r_i^2 s_{t-1, i} + r_i \Delta t \left[ \frac{(r_i p_{t-1,i} + r_i^{-1}
 
 \begin{theorem}[Two-Stage Associative Monoid Evaluation]
 \label{thm:associative_scan}
-Given external injections $(\mathbf{u}_{q,t}, \mathbf{u}_{p,t}, \mathbf{u}_{s,t})_{t=1}^L$, the discrete contact system Eqs.~\eqref{eq:closed_form_strang}--\eqref{eq:action_recurrence} evaluates exactly in two cascaded $\mathcal{O}(\log L)$ parallel associative prefix scans: (1) a $2\times 2$ affine scan $\mathbf{w}_t = \mathbf{\Phi}_t \mathbf{w}_{t-1} + \mathbf{u}_t$ over $\mathbf{w}_t = [\mathbf{q}_t, \mathbf{p}_t]^T$, followed by (2) a $1\mathrm{D}$ scalar affine scan $s_t = \psi_t s_{t-1} + \tilde{u}_{s,t}$ where $\psi_t = e^{-\gamma_t \Delta t_t}$ and $\tilde{u}_{s,t}$ is evaluated in $\mathcal{O}(1)$ parallel time from $(\mathbf{w}_{t-1}, \mathbf{w}_t)$.
+For any external injection sequence $\{(\mathbf{u}_{q,t}, \mathbf{u}_{p,t}, \mathbf{u}_{s,t})\}_{t=1}^L$, Eqs.~\eqref{eq:closed_form_strang}--\eqref{eq:action_recurrence} evaluate exactly via two cascaded $\mathcal{O}(\log L)$ associative prefix scans: (1) a $2\times 2$ affine scan $\mathbf{w}_t = \mathbf{\Phi}_t \mathbf{w}_{t-1} + \mathbf{u}_t$ on $\mathbf{w}_t = [\mathbf{q}_t, \mathbf{p}_t]^T$, followed by (2) a $1\mathrm{D}$ scalar affine scan $s_t = \psi_t s_{t-1} + \tilde{u}_{s,t}$ with $\psi_t = e^{-\gamma_t \Delta t_t}$, where $\tilde{u}_{s,t}$ depends only on $(\mathbf{w}_{t-1}, \mathbf{w}_t)$ in $\mathcal{O}(1)$ parallel time.
 \end{theorem}
 
 See Appendix~\ref{app:proof_scan} for the associativity proof and our two-level intra/inter-chunk block reduction algorithm (chunk size $C=16$), which lowers memory allocation overhead compared to flat Hillis--Steele doubling while retaining $\mathcal{O}(\log(L/C))$ global depth.
@@ -232,10 +232,10 @@ Forward Euler SSM & $0.3178 \pm 0.2001$ & $0.2582 \pm 0.0199$ & $0.2645 \pm 0.02
     \label{fig:phase_portrait}
 \end{figure}
 
-As shown in Table~\ref{tab:lorenz_results} and Figure~\ref{fig:phase_portrait}, DLinear collapses toward the conditional mean ($\sigma_{\text{pred}}/\sigma_{\text{true}} = 0.123$, losing $87.7\%$ of attractor variance). Contact-SSM attains the lowest short-horizon error ($0.2666$), lowest marginal and sliced Wasserstein distances ($W_1 = 0.2128, \mathrm{SWD} = 0.2230$), and highest variance preservation ($0.880$) with the smallest cross-seed variance.
+As shown in Table~\ref{tab:lorenz_results} and Figure~\ref{fig:phase_portrait}, DLinear collapses toward the conditional mean (variance ratio $\sigma_{\text{pred}}/\sigma_{\text{true}} = 0.123$, losing $87.7\%$ of attractor variance). Contact-SSM attains the lowest short-horizon error ($0.2666$), lowest Wasserstein distances ($W_1 = 0.2128$ and $\mathrm{SWD} = 0.2230$), and highest variance preservation ($0.880$) with the smallest cross-seed variance.
 
 \subsection{Real-World Multi-Horizon Telemetry Benchmarks}
-We benchmark multi-horizon forecasting ($L=96$, $H \in \{96, 192, 336\}$) on ETTh1, and cross-dataset generalization ($H=96$) on ETTh2 and ETTm1 across seeds $\{42, 43, 44\}$ using matched RevIN and Channel-Independence across Contact-SSM and the $1$D-scan Dissipative SSM baseline.
+We benchmark multi-horizon forecasting ($L=96$, $H \in \{96, 192, 336\}$) on ETTh1 and cross-dataset generalization ($H=96$) on ETTh2 and ETTm1 across seeds $\{42, 43, 44\}$ with matched RevIN and Channel-Independence for Contact-SSM and the $1$D-scan Dissipative SSM.
 
 \begin{table}[h]
 \centering
@@ -331,9 +331,8 @@ All benchmark datasets (ETTh1, ETTh2, ETTm1), Lorenz-96 chaotic ODE generators, 
 The author(s) declare no competing financial or non-financial interests.
 
 \bibliographystyle{unsrtnat}
-\bibliography{references}
+{\small \bibliography{references}}
 
-\clearpage
 \appendix
 
 \section{Mathematical Proofs}
