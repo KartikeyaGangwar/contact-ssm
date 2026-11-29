@@ -1,0 +1,61 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.82in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{placeins}
+\usepackage[authoryear,round]{natbib}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.65}
+\renewcommand{\textfraction}{0.10}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!70!black,
+    citecolor=blue!70!black,
+    urlcolor=blue!70!black
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+\title{\textbf{Conformal Contact State-Space Models via Strang Contact-Cayley Splitting for Long-Horizon Dynamical Sequence Modeling}}
+
+\author{Kartikeya Gangwar\thanks{Corresponding author. E-mail: \texttt{kartikeyagangwar@proton.me}. ORCID: \texttt{0009-0009-1973-7532}.} \\
+\small Department of Mathematics, University of Delhi, Delhi, India}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Long-horizon modeling of oscillatory and chaotic dynamical systems exposes an algebraic dichotomy in continuous-time sequence architectures: self-attention scales quadratically $\mathcal{O}(L^2)$ in sequence length without invariant preservation, whereas standard linear State-Space Models (SSMs) restrict transition generators to strictly dissipative real decay ($\mathrm{Re}(\lambda) < 0$), damping conservative oscillatory modes over extended rollouts. We formulate \textbf{Contact-SSM}, a geometric state-space architecture evolving on odd-dimensional contact manifolds $\mathcal{M} = \mathbb{R}^{2d+1}$ equipped with the canonical contact 1-form $\alpha = ds - \mathbf{p}^T d\mathbf{q}$ and Reeb field $R = \partial/\partial s$. By decomposing the quadratic-affine contact Hamiltonian generator into $\mathfrak{sp}(2d, \mathbb{R}) \oplus \mathbb{R}$ and discretizing via a symmetric \textbf{Strang Contact-Cayley Splitting} $\mathbf{\Psi}_{\text{Strang}}(\Delta t) = \mathbf{D}(\Delta t/2) \circ \mathbf{\Psi}_0(\Delta t) \circ \mathbf{D}(\Delta t/2)$, we prove that the resulting $(2d+1)$-dimensional discrete flow is an exact conformal contactomorphism satisfying $\mathbf{\Psi}_{\text{Strang}}^* \alpha = e^{-\gamma \Delta t}\alpha$ for all $\gamma \ge 0$ and $\Delta t > 0$. In the conservative limit ($\gamma = 0$), the phase map preserves the symplectic 2-form to machine precision ($|\det(\mathbf{\Phi}) - 1| = 4.44 \times 10^{-16}$) with zero secular energy drift over $10^4$ steps ($\le 4.50 \times 10^{-13}$), while exact automatic-differentiation Jacobian pullbacks confirm conformal 1-form invariance to $2.22 \times 10^{-16}$. Furthermore, both the $2\times 2$ phase recurrence and the midpoint-Lagrangian action coordinate $s_t$ admit two-level block-parallel associative prefix scans in $\mathcal{O}(\log L)$ depth, achieving up to $34.51\times$ wall-clock acceleration over sequential recurrence at $L=4096$. Across 3-seed evaluations on autonomous chaotic Lorenz-96 rollouts ($320$ steps) and multi-horizon real-world benchmarks (ETTh1, ETTh2, ETTm1), Contact-SSM outperforms matched dissipative SSMs and DLinear in attractor distribution matching ($W_1 = 0.2128$ vs.\ $0.2885$ and $0.7958$) and multi-horizon forecasting MSE.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Contact Hamiltonian dynamics $\cdot$ Conformal contactomorphism $\cdot$ Strang splitting $\cdot$ Symplectic Cayley transform $\cdot$ State-space models $\cdot$ Chaotic attractors $\cdot$ Associative prefix scan
+
+\vspace{0.6em}
+\hrule
+\vspace{0.6em}
+
+\section*{Statements and Declarations}
+\begin{description}[leftmargin=0pt, style=sameline, itemsep=2pt, parsep=0pt, topsep=2pt]
+    \item[Funding] No funding was received to assist with the preparation of this manuscript.
+    \item[Competing Interests] The author declares no competing financial or non-financial interests.
+    \item[Ethics Approval] Not applicable.
+    \item[Consent to Participate] Not applicable.
+    \item[Consent for Publication] Not applicable.
+    \item[Author Contributions] Kartikeya Gangwar conceived the mathematical formulation, proved Theorems~1--2, implemented the PyTorch architecture and numerical verification suite, executed all multi-seed experiments, and wrote the manuscript.
+    \item[Data and Code Availability] All benchmark datasets (ETTh1, ETTh2, ETTm1), Lorenz-96 chaotic ODE generators, complete PyTorch implementations, and verification scripts are provided in the supplementary material archive and will be released publicly upon acceptance.
+\end{description}
+
+\end{document}

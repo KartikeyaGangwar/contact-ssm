@@ -9,7 +9,8 @@
 \usepackage{hyperref}
 \usepackage{enumitem}
 \usepackage{placeins}
-\usepackage[numbers,sort&compress]{natbib}
+\usepackage[authoryear,round]{natbib}
+\setlength{\bibsep}{1.5pt}
 \renewcommand{\topfraction}{0.85}
 \renewcommand{\bottomfraction}{0.65}
 \renewcommand{\textfraction}{0.10}
@@ -30,8 +31,7 @@
 \title{\textbf{Conformal Contact State-Space Models via Strang Contact-Cayley Splitting for Long-Horizon Dynamical Sequence Modeling}}
 
 \author{Anonymous Author(s) \\
-\small Double-Anonymous Submission to \textit{Journal of Statistical Mechanics:} \\
-\small \textit{Theory and Experiment (JSTAT)} (IOP Publishing \& SISSA)}
+\small Double-Anonymous Submission to \textit{Machine Learning} (Springer Nature)}
 \date{}
 
 \begin{document}
@@ -42,12 +42,12 @@
 Long-horizon modeling of oscillatory and chaotic dynamical systems exposes an algebraic dichotomy in continuous-time sequence architectures: self-attention scales quadratically $\mathcal{O}(L^2)$ in sequence length without invariant preservation, whereas standard linear State-Space Models (SSMs) restrict transition generators to strictly dissipative real decay ($\mathrm{Re}(\lambda) < 0$), damping conservative oscillatory modes over extended rollouts. We formulate \textbf{Contact-SSM}, a geometric state-space architecture evolving on odd-dimensional contact manifolds $\mathcal{M} = \mathbb{R}^{2d+1}$ equipped with the canonical contact 1-form $\alpha = ds - \mathbf{p}^T d\mathbf{q}$ and Reeb field $R = \partial/\partial s$. By decomposing the quadratic-affine contact Hamiltonian generator into $\mathfrak{sp}(2d, \mathbb{R}) \oplus \mathbb{R}$ and discretizing via a symmetric \textbf{Strang Contact-Cayley Splitting} $\mathbf{\Psi}_{\text{Strang}}(\Delta t) = \mathbf{D}(\Delta t/2) \circ \mathbf{\Psi}_0(\Delta t) \circ \mathbf{D}(\Delta t/2)$, we prove that the resulting $(2d+1)$-dimensional discrete flow is an exact conformal contactomorphism satisfying $\mathbf{\Psi}_{\text{Strang}}^* \alpha = e^{-\gamma \Delta t}\alpha$ for all $\gamma \ge 0$ and $\Delta t > 0$. In the conservative limit ($\gamma = 0$), the phase map preserves the symplectic 2-form to machine precision ($|\det(\mathbf{\Phi}) - 1| = 4.44 \times 10^{-16}$) with zero secular energy drift over $10^4$ steps ($\le 4.50 \times 10^{-13}$), while exact automatic-differentiation Jacobian pullbacks confirm conformal 1-form invariance to $2.22 \times 10^{-16}$. Furthermore, both the $2\times 2$ phase recurrence and the midpoint-Lagrangian action coordinate $s_t$ admit two-level block-parallel associative prefix scans in $\mathcal{O}(\log L)$ depth, achieving up to $34.51\times$ wall-clock acceleration over sequential recurrence at $L=4096$. Across 3-seed evaluations on autonomous chaotic Lorenz-96 rollouts ($320$ steps) and multi-horizon real-world benchmarks (ETTh1, ETTh2, ETTm1), Contact-SSM outperforms matched dissipative SSMs and DLinear in attractor distribution matching ($W_1 = 0.2128$ vs.\ $0.2885$ and $0.7958$) and multi-horizon forecasting MSE.
 \end{abstract}
 
-\noindent\textbf{Keywords:} Contact Hamiltonian dynamics, conformal contactomorphism, Strang splitting, symplectic Cayley transform, state-space models, chaotic attractors, associative prefix scan.
+\noindent\textbf{Keywords:} Contact Hamiltonian dynamics $\cdot$ Conformal contactomorphism $\cdot$ Strang splitting $\cdot$ Symplectic Cayley transform $\cdot$ State-space models $\cdot$ Chaotic attractors $\cdot$ Associative prefix scan
 
 \section{Introduction}
 \label{sec:intro}
 
-Modeling continuous dynamical trajectories over extended horizons requires balancing numerical structure preservation with parallel computational tractability \citep{hairer2006geometric, nie2023a, liu2024itransformer}. Standard self-attention \citep{vaswani2017attention} treats temporal sequences as permutation-invariant sets with $\mathcal{O}(L^2)$ memory complexity and accumulates phase error across autoregressive rollouts \citep{zeng2023are}. Conversely, structured continuous-time State-Space Models (SSMs) built on continuous-time polynomial memory projections \citep{gu2020hippo}—such as S4 \citep{gu2022efficiently}, S5 \citep{smith2023simplified}, LRU \citep{orvieto2023resurrecting}, and Mamba \citep{gu2023mamba}—map linear ODEs
+Modeling continuous dynamical trajectories over extended horizons requires balancing numerical structure preservation with parallel computational tractability \citep{hairer2006geometric, nie2023a, liu2024itransformer}. Standard self-attention \citep{vaswani2017attention} treats temporal sequences as permutation-invariant sets with $\mathcal{O}(L^2)$ memory complexity and accumulates phase error across autoregressive rollouts \citep{zeng2023are}. Conversely, structured continuous-time State-Space Models (SSMs) built on continuous-time polynomial memory projections \citep{gu2020hippo}---such as S4 \citep{gu2022efficiently}, S5 \citep{smith2023simplified}, LRU \citep{orvieto2023resurrecting}, and Mamba \citep{gu2023mamba}---map linear ODEs
 \begin{equation}
 \label{eq:standard_ssm}
 \dot{\mathbf{h}}(t) = \mathbf{A}\mathbf{h}(t) + \mathbf{B}\mathbf{x}(t), \quad \mathbf{y}(t) = \mathbf{C}\mathbf{h}(t) + \mathbf{D}\mathbf{x}(t)
@@ -160,12 +160,12 @@ See Appendix~\ref{app:proof_scan} for the associativity proof and our two-level 
 \section{Contact-SSM Neural Architecture}
 \label{sec:architecture}
 
-Each Contact-SSM block processes an input sequence $\mathbf{x} \in \mathbb{R}^{B \times L \times D}$ through: (i) LayerNorm, gated linear expansion, and causal depthwise 1D convolution ($k=4$, SiLU activation); (ii) input-dependent selective projections for physical parameters $\Delta t_t \in [\tau_{\min}, \tau_{\max}]$, $\mathbf{M}_t > 0$, $\mathbf{K}_t > 0$, and Reeb damping $\gamma_t \in [0, \gamma_{\max}]$; (iii) the two-stage $(q, p, s)$ associative scan (Eqs.~\eqref{eq:closed_form_strang}--\eqref{eq:action_recurrence}); and (iv) LayerNorm and gated projection over the concatenated contact state $\mathbf{z}_t = [\mathbf{q}_t, \mathbf{p}_t, \mathbf{s}_t] \in \mathbb{R}^{3d}$ back to residual space. For non-stationary telemetry, the forecaster optionally wraps the backbone with Reversible Instance Normalization (RevIN \citep{kim2022reversible}) and Channel-Independence (CI \citep{nie2023a}), while coupled PDE systems process all variates jointly ($\mathrm{CI}=\text{False}$).
+Each Contact-SSM block processes an input sequence $\mathbf{x} \in \mathbb{R}^{B \times L \times D}$ through: (i) LayerNorm, gated linear expansion, and causal depthwise 1D convolution ($k=4$, SiLU activation); (ii) input-dependent selective projections for physical parameters $\Delta t_t \in [\tau_{\min}, \tau_{\max}]$, $\mathbf{M}_t > 0$, $\mathbf{K}_t > 0$, and Reeb damping $\gamma_t \in [0, \gamma_{\max}]$; (iii) the two-stage $(q, p, s)$ associative scan (Eqs.~\eqref{eq:closed_form_strang}--\eqref{eq:action_recurrence}); and (iv) LayerNorm and gated projection over the concatenated contact state $\mathbf{z}_t = [\mathbf{q}_t, \mathbf{p}_t, \mathbf{s}_t] \in \mathbb{R}^{3d}$ back to residual space. For non-stationary telemetry, the forecaster optionally wraps the backbone with Reversible Instance Normalization (RevIN; \citealp{kim2022reversible}) and Channel-Independence (CI; \citealp{nie2023a}), while coupled PDE systems process all variates jointly ($\mathrm{CI}=\text{False}$).
 
 \section{Numerical Verification and Empirical Evaluation}
 \label{sec:experiments}
 
-All numerical invariance proofs, runtime benchmarks, 3-seed dynamical rollouts, and forecasting tables in this section are generated directly from the released codebase using double precision (\texttt{float64}) for geometric tests and \texttt{float32} across deterministic seeds $\{42, 43, 44\}$ for learning experiments.
+All numerical invariance proofs, runtime benchmarks, 3-seed dynamical rollouts, and forecasting tables in this section are generated directly from the provided codebase using double precision (\texttt{float64}) for geometric tests and \texttt{float32} across deterministic seeds $\{42, 43, 44\}$ for learning experiments.
 
 \subsection{Machine-Precision Geometric \& Conformal Invariance Verification}
 \label{sec:verification}
@@ -239,7 +239,7 @@ Forward Euler SSM & $0.3178 \pm 0.2001$ & $0.2582 \pm 0.0199$ & $0.2645 \pm 0.02
 As shown in Table~\ref{tab:lorenz_results} and Figure~\ref{fig:phase_portrait}, DLinear collapses toward the conditional mean (variance ratio $\sigma_{\text{pred}}/\sigma_{\text{true}} = 0.123$, losing $87.7\%$ of attractor variance). Contact-SSM attains the lowest short-horizon error ($0.2666$), lowest Wasserstein distances ($W_1 = 0.2128$ and $\mathrm{SWD} = 0.2230$), and highest variance preservation ($0.880$) with the smallest cross-seed variance.
 
 \subsection{Real-World Multi-Horizon Telemetry Benchmarks}
-We benchmark multi-horizon forecasting ($L=96$, $H \in \{96, 192, 336\}$) on the Electricity Transformer Temperature (ETT) suite \citep{zhou2021informer}—covering hourly ETTh1, hourly ETTh2, and $15$-minute ETTm1—across seeds $\{42, 43, 44\}$ with matched RevIN and Channel-Independence for Contact-SSM and the $1$D-scan Dissipative SSM.
+We benchmark multi-horizon forecasting ($L=96$, $H \in \{96, 192, 336\}$) on the Electricity Transformer Temperature (ETT) suite \citep{zhou2021informer}---covering hourly ETTh1, hourly ETTh2, and $15$-minute ETTm1---across seeds $\{42, 43, 44\}$ with matched RevIN and Channel-Independence for Contact-SSM and the $1$D-scan Dissipative SSM.
 
 \begin{table}[h]
 \centering
@@ -274,7 +274,7 @@ Dissipative SSM ($1$D Scan) & $0.4000 \pm 0.0052$ & $0.4043 \pm 0.0026$ & $0.447
 \centering
 \small
 \renewcommand{\arraystretch}{1.18}
-\caption{\textbf{3-seed cross-dataset evaluation on ETTh2 and ETTm1 ($L=96, H=96$).} Contact-SSM achieves the lowest MSE on hourly ETTh2 ($-10.8\%$ vs.\ DLinear) and outperforms DLinear on 15-minute ETTm1, where faster high-frequency decay slightly favors the matched $1$D Dissipative SSM over a single $24$-hour horizon.}
+\caption{\textbf{3-seed cross-dataset evaluation on ETTh2 and ETTm1 ($L=96, H=96$).} Contact-SSM achieves the lowest MSE on hourly ETTh2 ($-10.8\%$ vs.\ DLinear) and outperforms DLinear on $15$-minute ETTm1, where faster high-frequency decay slightly favors the matched $1$D Dissipative SSM over a single $24$-hour horizon.}
 \label{tab:general_results}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lcccc@{}}
@@ -327,12 +327,6 @@ Mexican Hat Wavelet (Ricker) & $0.3914 \pm 0.0051$ & $0.4071 \pm 0.0015$ \\
 We introduced Contact-SSM, a structure-preserving state-space sequence model evolving on $\mathbb{R}^{2d+1}$ under symmetric Strang Contact-Cayley splitting. By separating conservative Hamiltonian rotation in $\mathfrak{sp}(2d, \mathbb{R})$ from exact Reeb conformal scaling, the discrete operator satisfies $\mathbf{\Psi}_{\mathrm{Strang}}^*\alpha = e^{-\gamma\Delta t}\alpha$ to machine precision, guarantees Lyapunov energy monotonicity for $\gamma > 0$, and admits a two-level parallel associative prefix scan in $\mathcal{O}(\log L)$ depth.
 
 \paragraph{Limitations.} Current parallel scan throughput relies on decoupled diagonal $(\mathbf{M}_t, \mathbf{K}_t)$ operators for $\mathcal{O}(d)$ closed-form updates; dense mode coupling incurs $\mathcal{O}(d^3)$ Cayley inversions per step. Extending Strang Contact-Cayley splitting to nonlinear anharmonic potentials $\mathcal{V}(\mathbf{q})$ via variational contact integrators \citep{vermeeren2019contact} remains a promising direction for future work.
-
-\subsubsection*{Data Availability Statement}
-All benchmark datasets (ETTh1, ETTh2, ETTm1), Lorenz-96 chaotic ODE generators, complete PyTorch implementations, and verification scripts are provided in the double-anonymous supplementary code archive.
-
-\subsubsection*{Conflict of Interest}
-The author(s) declare no competing financial or non-financial interests.
 
 \FloatBarrier
 \appendix
@@ -405,7 +399,15 @@ All models are trained with AdamW (weight decay $10^{-4}$, gradient norm clippin
     \item \textbf{ETT Benchmarks (ETTh1, ETTh2, ETTm1):} Standard $12/4/4$-month calendar splits fitted strictly on training statistics ($L=96$, $d_{\text{model}}=32$, $d_{\text{state}}=16$, $n_{\text{layers}}=1$, $\gamma_{\max}=1.0$, $5$ epochs, $\mathrm{lr}=10^{-3}$, batch size $128$ hourly / $256$ $15$-min, $\mathrm{CI}=\text{True}$, $\mathrm{RevIN}=\text{True}$). Matched Dissipative SSM shares identical hyperparameters, causal conv1d, RevIN, and CI.
 \end{itemize}
 
-\bibliographystyle{unsrtnat}
+\bibliographystyle{plainnat}
 {\small \bibliography{references}}
+
+\section*{Statements and Declarations}
+\begin{description}[leftmargin=0pt, style=sameline, itemsep=2pt, parsep=0pt, topsep=2pt]
+    \item[Funding] No funding was received to assist with the preparation of this manuscript.
+    \item[Competing Interests] The author(s) declare no competing financial or non-financial interests.
+    \item[Ethics Approval] Not applicable.
+    \item[Data and Code Availability] All benchmark datasets (ETTh1, ETTh2, ETTm1), Lorenz-96 chaotic ODE generators, complete PyTorch implementations, and verification scripts are provided in the double-anonymous supplementary code archive.
+\end{description}
 
 \end{document}
