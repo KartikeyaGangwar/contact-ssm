@@ -1,3 +1,21 @@
+@inproceedings{vaswani2017attention,
+  title={Attention Is All You Need},
+  author={Vaswani, Ashish and Shazeer, Noam and Parmar, Niki and Uszkoreit, Jakob and Jones, Llion and Gomez, Aidan N. and Kaiser, {\L}ukasz and Polosukhin, Illia},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  volume={30},
+  pages={5998--6008},
+  year={2017}
+}
+
+@inproceedings{gu2020hippo,
+  title={{HiPPO}: Recurrent Memory with Optimal Polynomial Projections},
+  author={Gu, Albert and Dao, Tri and Ermon, Stefano and Rudra, Atri and R{\'e}, Christopher},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+  volume={33},
+  pages={1474--1487},
+  year={2020}
+}
+
 @inproceedings{gu2022efficiently,
   title={Efficiently Modeling Long Sequences with Structured State Spaces},
   author={Gu, Albert and Goel, Karan and R{\'e}, Christopher},
@@ -5,11 +23,12 @@
   year={2022}
 }
 
-@article{gu2023mamba,
+@inproceedings{gu2023mamba,
   title={Mamba: Linear-Time Sequence Modeling with Selective State Spaces},
   author={Gu, Albert and Dao, Tri},
-  journal={arXiv preprint arXiv:2312.00752},
-  year={2023}
+  booktitle={Conference on Language Modeling (COLM)},
+  note={arXiv:2312.00752},
+  year={2024}
 }
 
 @inproceedings{smith2023simplified,
@@ -23,11 +42,14 @@
   title={Resurrecting Recurrent Neural Networks for Long Sequences},
   author={Orvieto, Antonio and Smith, Samuel L. and Gu, Albert and Fernando, Anushan and Gulcehre, Caglar and Pascanu, Razvan and De, Soham},
   booktitle={International Conference on Machine Learning (ICML)},
+  series={Proceedings of Machine Learning Research},
+  volume={202},
+  pages={26670--26698},
   year={2023}
 }
 
 @inproceedings{rusch2021cornn,
-  title={Coupled Oscillatory Recurrent Neural Networks ({coRNN}): Accurate and (Gradient) Stable Learning of Long-Range Dependencies},
+  title={Coupled Oscillatory Recurrent Neural Network ({coRNN}): An Accurate and (Gradient) Stable Architecture for Learning Long Time Dependencies},
   author={Rusch, T. Konstantin and Mishra, Siddhartha},
   booktitle={International Conference on Learning Representations (ICLR)},
   year={2021}
@@ -38,6 +60,16 @@
   author={Rusch, T. Konstantin and Rus, Daniela},
   booktitle={International Conference on Learning Representations (ICLR)},
   year={2025}
+}
+
+@inproceedings{zhou2021informer,
+  title={Informer: Beyond Efficient Transformer for Long Sequence Time-Series Forecasting},
+  author={Zhou, Haoyi and Zhang, Shanghang and Peng, Jieqi and Zhang, Shuai and Li, Jianxin and Xiong, Hui and Zhang, Wancai},
+  booktitle={AAAI Conference on Artificial Intelligence},
+  volume={35},
+  number={12},
+  pages={11106--11115},
+  year={2021}
 }
 
 @inproceedings{zeng2023are,
@@ -51,8 +83,8 @@
 }
 
 @inproceedings{nie2023a,
-  title={A Time Series is Worth 64 Words: Long-term Forecasting with Transformers},
-  author={Nie, Yuqi and Nguyen, Nam H and Sinthong, Phanwadee and Kalagnanam, Jayant},
+  title={A Time Series is Worth 64 Words: Long-Term Forecasting with Transformers},
+  author={Nie, Yuqi and Nguyen, Nam H. and Sinthong, Phanwadee and Kalagnanam, Jayant},
   booktitle={International Conference on Learning Representations (ICLR)},
   year={2023}
 }
@@ -71,26 +103,18 @@
   year={2022}
 }
 
-@article{greydanus2019hamiltonian,
-  title={Hamiltonian Neural Networks},
-  author={Greydanus, Samuel and Dzamba, Misko and Riswantho, Jason},
-  journal={Advances in Neural Information Processing Systems (NeurIPS)},
+@inproceedings{greydanus2019hamiltonian,
+  title={{Hamiltonian} Neural Networks},
+  author={Greydanus, Samuel and Dzamba, Misko and Yosinski, Jason},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
   volume={32},
   year={2019}
 }
 
-@article{chen2018neural,
-  title={Neural Ordinary Differential Equations},
-  author={Chen, Ricky TQ and Rubanova, Yulia and Bettencourt, Jesse and Duvenaud, David K},
-  journal={Advances in Neural Information Processing Systems (NeurIPS)},
-  volume={31},
-  year={2018}
-}
-
-@article{tancik2020fourier,
+@inproceedings{tancik2020fourier,
   title={Fourier Features Let Networks Learn High Frequency Functions in Low Dimensional Domains},
   author={Tancik, Matthew and Srinivasan, Pratul and Mildenhall, Ben and Fridovich-Keil, Sara and Raghavan, Nithin and Singhal, Utkarsh and Ramamoorthi, Ravi and Barron, Jonathan and Ng, Ren},
-  journal={Advances in Neural Information Processing Systems (NeurIPS)},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
   volume={33},
   pages={7537--7547},
   year={2020}
@@ -98,53 +122,104 @@
 
 @book{arnold1989mathematical,
   title={Mathematical Methods of Classical Mechanics},
-  author={Arnold, Vladimir I},
+  author={Arnold, Vladimir I.},
+  edition={2},
+  series={Graduate Texts in Mathematics},
   volume={60},
   year={1989},
-  publisher={Springer Science \& Business Media}
+  publisher={Springer-Verlag}
 }
 
 @book{hairer2006geometric,
   title={Geometric Numerical Integration: Structure-Preserving Algorithms for Ordinary Differential Equations},
   author={Hairer, Ernst and Lubich, Christian and Wanner, Gerhard},
   edition={2},
+  series={Springer Series in Computational Mathematics},
+  volume={31},
   year={2006},
-  publisher={Springer}
+  publisher={Springer-Verlag}
 }
 
-@article{bravetti2017contact,
-  title={Contact {Hamiltonian} Dynamics: The Basics and Applications},
-  author={Bravetti, Alessandro},
-  journal={Entropy},
-  volume={19},
-  number={12},
-  pages={601},
+@article{strang1968construction,
+  title={On the Construction and Comparison of Difference Schemes},
+  author={Strang, Gilbert},
+  journal={SIAM Journal on Numerical Analysis},
+  volume={5},
+  number={3},
+  pages={506--517},
+  year={1968}
+}
+
+@article{mclachlan2001conformal,
+  title={Conformal {Hamiltonian} Systems},
+  author={McLachlan, Robert I. and Perlmutter, Matthew},
+  journal={Journal of Geometry and Physics},
+  volume={39},
+  pages={276--300},
+  year={2001}
+}
+
+@article{mclachlan2002splitting,
+  title={Splitting Methods},
+  author={McLachlan, Robert I. and Quispel, G. Reinout W.},
+  journal={Acta Numerica},
+  volume={11},
+  pages={341--434},
+  year={2002}
+}
+
+@article{bravetti2017mechanics,
+  title={Contact {Hamiltonian} Mechanics},
+  author={Bravetti, Alessandro and Cruz, Hans and Tapias, Diego},
+  journal={Annals of Physics},
+  volume={376},
+  pages={17--39},
   year={2017}
 }
 
+@article{bravetti2017contact,
+  title={Contact {Hamiltonian} Dynamics: The Concept and Its Use},
+  author={Bravetti, Alessandro},
+  journal={Entropy},
+  volume={19},
+  number={10},
+  pages={535},
+  year={2017}
+}
+
+@article{vermeeren2019contact,
+  title={Contact Variational Integrators},
+  author={Vermeeren, Mats and Bravetti, Alessandro and Seri, Marcello},
+  journal={Journal of Physics A: Mathematical and Theoretical},
+  volume={52},
+  number={44},
+  pages={445206},
+  year={2019}
+}
+
 @article{bravetti2020contactintegrators,
-  title={Numerical Integration of Contact {Hamiltonian} Systems},
+  title={Numerical Integration in Celestial Mechanics: A Case for Contact Geometry},
   author={Bravetti, Alessandro and Seri, Marcello and Vermeeren, Mats and Zadra, Federico},
-  journal={Journal of Geometric Mechanics},
-  volume={12},
-  number={3},
-  pages={331--354},
+  journal={Celestial Mechanics and Dynamical Astronomy},
+  volume={132},
+  pages={7},
   year={2020}
 }
 
-@article{lorenz1996predictability,
-  title={Predictability: A problem partly solved},
-  author={Lorenz, Edward N},
-  journal={Proceedings of Seminar on Predictability, ECMWF},
-  volume={1},
+@inproceedings{lorenz1996predictability,
+  title={Predictability: A Problem Partly Solved},
+  author={Lorenz, Edward N.},
+  booktitle={Seminar on Predictability},
+  volume={I},
   pages={1--18},
+  publisher={ECMWF},
   year={1996}
 }
 
-@article{blelloch1990prefix,
+@techreport{blelloch1990prefix,
   title={Prefix Sums and Their Applications},
-  author={Blelloch, Guy E},
-  journal={Synthesis of Parallel Algorithms},
-  volume={1},
+  author={Blelloch, Guy E.},
+  institution={School of Computer Science, Carnegie Mellon University},
+  number={CMU-CS-90-190},
   year={1990}
 }

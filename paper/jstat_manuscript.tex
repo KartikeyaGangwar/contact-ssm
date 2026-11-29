@@ -47,14 +47,14 @@ Long-horizon modeling of oscillatory and chaotic dynamical systems exposes an al
 \section{Introduction}
 \label{sec:intro}
 
-Modeling continuous dynamical trajectories over extended horizons requires balancing numerical structure preservation with parallel computational tractability \citep{hairer2006geometric, nie2023a, liu2024itransformer}. Standard self-attention treats temporal sequences as permutation-invariant sets with $\mathcal{O}(L^2)$ memory complexity and accumulates phase error across autoregressive rollouts \citep{zeng2023are}. Conversely, structured continuous-time State-Space Models (SSMs) such as S4 \citep{gu2022efficiently}, S5 \citep{smith2023simplified}, LRU \citep{orvieto2023resurrecting}, and Mamba \citep{gu2023mamba} map linear ODEs
+Modeling continuous dynamical trajectories over extended horizons requires balancing numerical structure preservation with parallel computational tractability \citep{hairer2006geometric, nie2023a, liu2024itransformer}. Standard self-attention \citep{vaswani2017attention} treats temporal sequences as permutation-invariant sets with $\mathcal{O}(L^2)$ memory complexity and accumulates phase error across autoregressive rollouts \citep{zeng2023are}. Conversely, structured continuous-time State-Space Models (SSMs) built on continuous-time polynomial memory projections \citep{gu2020hippo}—such as S4 \citep{gu2022efficiently}, S5 \citep{smith2023simplified}, LRU \citep{orvieto2023resurrecting}, and Mamba \citep{gu2023mamba}—map linear ODEs
 \begin{equation}
 \label{eq:standard_ssm}
 \dot{\mathbf{h}}(t) = \mathbf{A}\mathbf{h}(t) + \mathbf{B}\mathbf{x}(t), \quad \mathbf{y}(t) = \mathbf{C}\mathbf{h}(t) + \mathbf{D}\mathbf{x}(t)
 \end{equation}
 into parallel associative prefix scans \citep{blelloch1990prefix} with $\mathcal{O}(L)$ work and $\mathcal{O}(\log L)$ parallel depth. However, restricting eigenvalues strictly to the open left half-plane ($\mathrm{Re}(\lambda_i) < 0$) enforces monotonic contraction, extinguishing undamped harmonic oscillations and distorting invariant measures on chaotic attractors \citep{rusch2021cornn, rusch2025linoss}. Unconstrained imaginary eigenvalues, on the other hand, suffer from secular energy inflation under explicit integrators such as Forward Euler \citep{hairer2006geometric}.
 
-\paragraph{Contact Geometry as a Unifying Principle.} Even-dimensional symplectic mechanics \citep{arnold1989mathematical, greydanus2019hamiltonian} preserves phase volume exactly ($\gamma \equiv 0$) and therefore cannot natively accommodate genuine transient damping or non-conservative forcing. \textit{Contact Hamiltonian geometry} \citep{bravetti2017contact, bravetti2020contactintegrators} resolves this tension by extending the phase space to an odd-dimensional contact manifold $\mathcal{M} = \mathbb{R}^{2d+1}$ with coordinates $\mathbf{z} = (\mathbf{q}, \mathbf{p}, s)$. Rather than breaking geometric structure, dissipation acts as a conformal scaling of the contact 1-form $\alpha = ds - \mathbf{p}^T d\mathbf{q}$ along the Reeb vector field $R = \partial/\partial s$.
+\paragraph{Contact Geometry as a Unifying Principle.} Even-dimensional symplectic mechanics \citep{arnold1989mathematical, greydanus2019hamiltonian} preserves phase volume exactly ($\gamma \equiv 0$) and therefore cannot natively accommodate genuine transient damping or non-conservative forcing. \textit{Contact Hamiltonian geometry} \citep{bravetti2017mechanics, bravetti2017contact, mclachlan2001conformal, bravetti2020contactintegrators} resolves this tension by extending the phase space to an odd-dimensional contact manifold $\mathcal{M} = \mathbb{R}^{2d+1}$ with coordinates $\mathbf{z} = (\mathbf{q}, \mathbf{p}, s)$. Rather than breaking geometric structure, dissipation acts as a conformal scaling of the contact 1-form $\alpha = ds - \mathbf{p}^T d\mathbf{q}$ along the Reeb vector field $R = \partial/\partial s$.
 
 \paragraph{Contributions.} We summarize the theoretical, algorithmic, and empirical contributions of this work:
 \begin{enumerate}[leftmargin=*]
@@ -74,7 +74,7 @@ Let the latent state evolve on $\mathcal{M} = \mathbb{R}^{2d+1}$ with canonical 
 \end{equation}
 where $\mathbf{q} \in \mathbb{R}^d$ are generalized coordinates, $\mathbf{p} \in \mathbb{R}^d$ are conjugate momenta, and $s \in \mathbb{R}$ is the contact action coordinate. Equip $\mathcal{M}$ with the canonical contact 1-form $\alpha = ds - \mathbf{p}^T d\mathbf{q}$, which satisfies the global non-degeneracy condition $\alpha \wedge (d\alpha)^d \neq 0$ and defines the completely non-integrable contact distribution $\xi = \ker \alpha$ with Reeb vector field $R = \partial/\partial s$.
 
-Given a smooth contact Hamiltonian $\mathcal{H}: \mathbb{R}^{2d+1} \to \mathbb{R}$, the unique contact vector field $X_{\mathcal{H}}$ satisfying $\iota_{X_{\mathcal{H}}} \alpha = -\mathcal{H}$ and $\iota_{X_{\mathcal{H}}} d\alpha = d\mathcal{H} - (R \mathcal{H})\alpha$ obeys \citep{bravetti2017contact}:
+Given a smooth contact Hamiltonian $\mathcal{H}: \mathbb{R}^{2d+1} \to \mathbb{R}$, the unique contact vector field $X_{\mathcal{H}}$ satisfying $\iota_{X_{\mathcal{H}}} \alpha = -\mathcal{H}$ and $\iota_{X_{\mathcal{H}}} d\alpha = d\mathcal{H} - (R \mathcal{H})\alpha$ obeys \citep{bravetti2017mechanics, bravetti2017contact}:
 \begin{equation}
 \label{eq:contact_eom}
 \dot{\mathbf{q}} = \nabla_{\mathbf{p}} \mathcal{H}, \quad
@@ -101,7 +101,7 @@ with symmetric positive-definite mass $\mathbf{M} \succ 0$, stiffness $\mathbf{K
 \label{sec:discretization}
 
 \subsection{Exact Conformal Contactomorphism via Strang Splitting}
-Discretizing the full coupled system Eq.~\eqref{eq:split_odes} directly via an unsplit implicit midpoint rule leaves a residual $\frac{1}{4}\gamma \Delta t\, \Delta \mathbf{p}^T d(\Delta \mathbf{q}) = \mathcal{O}(\gamma \Delta t^3)$ in the contact 1-form pullback (verified empirically at $8.40 \times 10^{-6}$ in Section~\ref{sec:verification}). To eliminate this geometric defect completely, we decompose Eq.~\eqref{eq:split_odes} into its conservative contact vector field $X_{\mathcal{H}_0}$ ($\gamma = 0$) and its pure conformal Reeb scaling flow $X_{\gamma s}: (\mathbf{q}, \mathbf{p}, s) \mapsto (\mathbf{0}, -\gamma\mathbf{p}, -\gamma s)$ \citep{bravetti2020contactintegrators}.
+Discretizing the full coupled system Eq.~\eqref{eq:split_odes} directly via an unsplit implicit midpoint rule leaves a residual $\frac{1}{4}\gamma \Delta t\, \Delta \mathbf{p}^T d(\Delta \mathbf{q}) = \mathcal{O}(\gamma \Delta t^3)$ in the contact 1-form pullback (verified empirically at $8.40 \times 10^{-6}$ in Section~\ref{sec:verification}). To eliminate this geometric defect completely, we apply symmetric operator splitting \citep{strang1968construction, mclachlan2002splitting} to decompose Eq.~\eqref{eq:split_odes} into its conservative contact vector field $X_{\mathcal{H}_0}$ ($\gamma = 0$) and its pure conformal Reeb scaling flow $X_{\gamma s}: (\mathbf{q}, \mathbf{p}, s) \mapsto (\mathbf{0}, -\gamma\mathbf{p}, -\gamma s)$ \citep{bravetti2020contactintegrators}.
 
 \begin{definition}[Strang Contact-Cayley Operator]
 \label{def:strang_contact}
@@ -239,7 +239,7 @@ Forward Euler SSM & $0.3178 \pm 0.2001$ & $0.2582 \pm 0.0199$ & $0.2645 \pm 0.02
 As shown in Table~\ref{tab:lorenz_results} and Figure~\ref{fig:phase_portrait}, DLinear collapses toward the conditional mean (variance ratio $\sigma_{\text{pred}}/\sigma_{\text{true}} = 0.123$, losing $87.7\%$ of attractor variance). Contact-SSM attains the lowest short-horizon error ($0.2666$), lowest Wasserstein distances ($W_1 = 0.2128$ and $\mathrm{SWD} = 0.2230$), and highest variance preservation ($0.880$) with the smallest cross-seed variance.
 
 \subsection{Real-World Multi-Horizon Telemetry Benchmarks}
-We benchmark multi-horizon forecasting ($L=96$, $H \in \{96, 192, 336\}$) on ETTh1 and cross-dataset generalization ($H=96$) on ETTh2 and ETTm1 across seeds $\{42, 43, 44\}$ with matched RevIN and Channel-Independence for Contact-SSM and the $1$D-scan Dissipative SSM.
+We benchmark multi-horizon forecasting ($L=96$, $H \in \{96, 192, 336\}$) on the Electricity Transformer Temperature (ETT) suite \citep{zhou2021informer}—covering hourly ETTh1, hourly ETTh2, and $15$-minute ETTm1—across seeds $\{42, 43, 44\}$ with matched RevIN and Channel-Independence for Contact-SSM and the $1$D-scan Dissipative SSM.
 
 \begin{table}[h]
 \centering
@@ -326,7 +326,7 @@ Mexican Hat Wavelet (Ricker) & $0.3914 \pm 0.0051$ & $0.4071 \pm 0.0015$ \\
 
 We introduced Contact-SSM, a structure-preserving state-space sequence model evolving on $\mathbb{R}^{2d+1}$ under symmetric Strang Contact-Cayley splitting. By separating conservative Hamiltonian rotation in $\mathfrak{sp}(2d, \mathbb{R})$ from exact Reeb conformal scaling, the discrete operator satisfies $\mathbf{\Psi}_{\mathrm{Strang}}^*\alpha = e^{-\gamma\Delta t}\alpha$ to machine precision, guarantees Lyapunov energy monotonicity for $\gamma > 0$, and admits a two-level parallel associative prefix scan in $\mathcal{O}(\log L)$ depth.
 
-\paragraph{Limitations.} Current parallel scan throughput relies on decoupled diagonal $(\mathbf{M}_t, \mathbf{K}_t)$ operators for $\mathcal{O}(d)$ closed-form updates; dense mode coupling incurs $\mathcal{O}(d^3)$ Cayley inversions per step. Extending Strang Contact-Cayley splitting to nonlinear anharmonic potentials $\mathcal{V}(\mathbf{q})$ via variational contact integrators remains a promising direction for future work.
+\paragraph{Limitations.} Current parallel scan throughput relies on decoupled diagonal $(\mathbf{M}_t, \mathbf{K}_t)$ operators for $\mathcal{O}(d)$ closed-form updates; dense mode coupling incurs $\mathcal{O}(d^3)$ Cayley inversions per step. Extending Strang Contact-Cayley splitting to nonlinear anharmonic potentials $\mathcal{V}(\mathbf{q})$ via variational contact integrators \citep{vermeeren2019contact} remains a promising direction for future work.
 
 \subsubsection*{Data Availability Statement}
 All benchmark datasets (ETTh1, ETTh2, ETTm1), Lorenz-96 chaotic ODE generators, complete PyTorch implementations, and verification scripts are provided in the double-anonymous supplementary code archive.
