@@ -46,14 +46,6 @@
 Long-horizon prediction of oscillatory and chaotic trajectories strains standard deep sequence architectures. Self-attention scales quadratically with sequence length and ignores time-evolution invariants. Linear state-space models (SSMs) solve the scaling bottleneck through parallel prefix scans, yet restricting their state matrices to the open left half-plane ($\mathrm{Re}(\lambda) < 0$) forces monotonic contraction that damps persistent modes over long rollouts. We address both limitations by formulating a geometric state-space integrator on the odd-dimensional contact manifold $\mathcal{M} = \mathbb{R}^{2d+1}$ equipped with the canonical contact $1$-form $\alpha = ds - \mathbf{p}^T d\mathbf{q}$ and Reeb vector field $R = \partial/\partial s$. Splitting the quadratic-affine contact Hamiltonian generator on $\mathfrak{sp}(2d, \mathbb{R}) \oplus \mathbb{R}$ through a symmetric Strang composition $\mathbf{\Psi}_{\mathrm{Strang}}(\Delta t) = \mathbf{D}(\Delta t/2) \circ \mathbf{\Psi}_0(\Delta t) \circ \mathbf{D}(\Delta t/2)$ produces an exact conformal contactomorphism: $\mathbf{\Psi}_{\mathrm{Strang}}^*\alpha = e^{-\gamma\Delta t}\alpha$ holds identically for all $\gamma \ge 0$ and $\Delta t > 0$. Unsplit midpoint discretization leaves an $\mathcal{O}(\gamma\Delta t^3)$ conformal residual ($8.40 \times 10^{-6}$ in our test), which the Strang scheme drops to machine precision ($2.22 \times 10^{-16}$ under exact automatic-differentiation Jacobian pullbacks). At $\gamma = 0$, the phase map preserves the symplectic $2$-form ($|\det(\mathbf{\Phi}_0)-1| = 4.44 \times 10^{-16}$) with harmonic oscillator energy drift bounded below $4.50 \times 10^{-13}$ over $10^4$ steps. Both the $2\times 2$ phase recurrence and the midpoint-Lagrangian action update $s_t$ decouple into two cascaded $\mathcal{O}(\log L)$ parallel associative scans, running $34.51\times$ faster than sequential evaluation at $L = 4096$. Across three random seeds on $320$-step closed-loop Lorenz-96 attractors and multi-horizon electricity transformer benchmarks (ETTh1, ETTh2, ETTm1), the proposed integrator outperforms matched dissipative SSMs and DLinear in Wasserstein attractor distance ($W_1 = 0.2128$ against $0.2885$ and $0.7958$) and multi-day forecast error, while revealing where strictly contractive decay remains preferable on noisy $15$-minute horizons.
 \end{abstract}
 
-\begin{highlights}
-\item Strang contact-Cayley splitting yields an exact discrete conformal contactomorphism.
-\item Symplectic limit keeps unit-circle spectrum and bounds energy over $10^4$ steps.
-\item Two-level associative prefix scan achieves $34.51\times$ speedup at length 4096.
-\item Captures Lorenz-96 chaotic attractor geometry ($W_1 = 0.2128$) over 320-step rollouts.
-\item Outperforms dissipative 1D state-space baselines on multi-day oscillatory series.
-\end{highlights}
-
 \begin{keyword}
 Contact Hamiltonian dynamics \sep Conformal contactomorphism \sep Strang splitting \sep Symplectic Cayley transform \sep State-space models \sep Chaotic attractors \sep Associative prefix scan
 \end{keyword}
@@ -433,6 +425,9 @@ Training uses AdamW (weight decay $10^{-4}$, gradient norm clipping $1.0$) with 
     \item \textbf{Lorenz-96 Autonomous Rollout:} $d=10, F=8.0, \Delta t = 0.05$; $10{,}000$ training/validation steps ($2{,}000$ transient discarded) plus $1{,}000$ independent test steps; $L=32$, single rollout horizon $H_{\text{step}}=8$, iterated autonomously for $320$ steps; $d_{\text{model}}=48, d_{\text{state}}=24, n_{\text{layers}}=2$, $\gamma_{\max}=0.1$, $8$ epochs, batch size $128$, $\mathrm{lr}=10^{-3}$, $\mathrm{CI}=\text{False}$, $\mathrm{RevIN}=\text{False}$.
     \item \textbf{ETT Benchmarks (ETTh1, ETTh2, ETTm1):} Standard $12/4/4$-month splits normalized strictly on training statistics ($L=96$, $d_{\text{model}}=32$, $d_{\text{state}}=16$, $n_{\text{layers}}=1$, $\gamma_{\max}=1.0$, $5$ epochs, $\mathrm{lr}=10^{-3}$, batch size $128$ hourly / $256$ $15$-min, $\mathrm{CI}=\text{True}$, $\mathrm{RevIN}=\text{True}$). The matched $1$D dissipative SSM shares all hyperparameters, causal convolution, RevIN, and channel independence.
 \end{itemize}
+
+\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
+During the preparation of this work the author used generative AI-assisted coding and editing tools to verify code consistency, check LaTeX formatting, and refine English phrasing. After using these tools, the author reviewed and edited the content as needed and takes full responsibility for the content of the published article.
 
 \bibliographystyle{elsarticle-num}
 {\small \bibliography{references}}
