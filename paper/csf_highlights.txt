@@ -1,0 +1,5 @@
+Strang contact-Cayley splitting yields an exact discrete conformal contactomorphism.
+Symplectic limit keeps unit-circle spectrum and bounds energy over 10^4 steps.
+Two-level associative prefix scan achieves 34.51x speedup at length 4096.
+Captures Lorenz-96 chaotic attractor geometry (W1 = 0.2128) over 320-step rollouts.
+Outperforms dissipative 1D state-space baselines on multi-day oscillatory series.

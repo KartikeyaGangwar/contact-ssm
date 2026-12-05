@@ -1,0 +1,15 @@
+Dear Editor-in-Chief and Editorial Board,
+
+Please find enclosed the manuscript titled "Conformal Contact State-Space Architecture via Strang Contact-Cayley Splitting for Long-Horizon Dynamical Systems" by Kartikeya Gangwar (Department of Mathematics, University of Delhi), submitted for consideration in Chaos, Solitons & Fractals.
+
+In this work, we address a structural trade-off in continuous-time state-space sequence models: standard linear parameterizations enforce strictly contractive eigenvalues (Re(lambda) < 0) that damp persistent oscillations and distort invariant attractor measures over long closed-loop rollouts. Extending the latent state to an odd-dimensional contact manifold (q, p, s) in R^(2d+1) with quadratic-affine contact Hamiltonian H(q, p, s) on sp(2d, R) + R, we prove that symmetric Strang splitting between conservative symplectic Cayley rotation and exact Reeb scaling produces an exact discrete conformal contactomorphism (pullback residual reduced from 8.40e-6 in unsplit midpoint integration to 2.22e-16) and decouples into two O(log L) associative prefix scans (34.51x wall-clock speedup at L = 4096). Across three deterministic seeds, the scheme preserves Lorenz-96 chaotic attractor geometry over 320 autonomous steps and clarifies the physical regime split between hourly oscillatory transformer series (ETTh1, ETTh2) and high-frequency 15-minute transients (ETTm1).
+
+This manuscript represents original work, has not been published previously, and is not under consideration elsewhere. The author declares no competing financial or personal interests, and requests publication via the standard subscription (non-open-access) route.
+
+Thank you for your time and consideration.
+
+Sincerely,
+Kartikeya Gangwar
+Department of Mathematics, University of Delhi, Delhi, India
+E-mail: kartikeyagangwar@proton.me
+ORCID: 0009-0009-1973-7532
