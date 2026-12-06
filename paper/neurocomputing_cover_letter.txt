@@ -1,0 +1,15 @@
+Dear Editor-in-Chief and Editorial Board,
+
+Please find enclosed the manuscript titled "Conformal Contact State-Space Architecture via Strang Contact-Cayley Splitting for Long-Horizon Dynamical Systems" by Kartikeya Gangwar (Department of Mathematics, University of Delhi), submitted as a Full Length Research Article for consideration in Neurocomputing.
+
+In this work, we contribute directly to neural network architectures and the analysis of network dynamics for continuous-time state-space sequence models (SSMs). Standard linear SSMs confine state-matrix eigenvalues strictly to the open left half-plane (Re(lambda) < 0), enforcing monotonic contraction that damps persistent oscillatory modes and distorts invariant manifolds over extended rollouts. Extending the latent state to an odd-dimensional contact manifold (q, p, s) in R^(2d+1) with a quadratic-affine contact Hamiltonian H(q, p, s) on sp(2d, R) + R, we prove that symmetric Strang splitting between conservative symplectic Cayley rotation and exact Reeb scaling yields an exact discrete conformal contactomorphism (pullback residual reduced from 8.40e-6 in unsplit implicit midpoint integration to 2.22e-16) and guarantees Lyapunov contractivity for gamma > 0. Furthermore, the coupled recurrence decouples into two O(log L) parallel associative prefix scans, achieving a 34.51x wall-clock speedup at sequence length L = 4096. Across three deterministic seeds, the proposed Contact-SSM preserves Lorenz-96 chaotic attractor geometry over 320 autonomous steps (W1 = 0.2128 vs. 0.2885 for matched 1D SSM and 0.7958 for DLinear) and improves multi-day forecasting on ETTh1 and ETTh2, while characterizing the high-frequency 15-minute ETTm1 regime where strictly contractive decay retains a slight advantage.
+
+This manuscript represents original work, has not been published previously, and is not under consideration elsewhere. The author declares no competing financial or personal interests, and requests publication via the standard subscription (non-open-access) route. All code and reproduction scripts are publicly archived at https://doi.org/10.5281/zenodo.24377514 and included with this submission.
+
+Thank you for your time and consideration.
+
+Sincerely,
+Kartikeya Gangwar
+Department of Mathematics, University of Delhi, Delhi, India
+E-mail: kartikeyagangwar@proton.me
+ORCID: 0009-0009-1973-7532

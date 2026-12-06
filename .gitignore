@@ -24,6 +24,7 @@ paper/*.out
 paper/*.bbl
 paper/*.blg
 paper/*.toc
+paper/*.spl
 paper/*.synctex.gz
 
 # Datasets (large files, auto-downloadable via data/download_benchmarks.py)
